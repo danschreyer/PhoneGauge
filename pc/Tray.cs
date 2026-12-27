@@ -195,7 +195,7 @@ sealed class TrayContext : ApplicationContext
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.
                     if (now > nextReport) { nextReport = now + 60_000; File.WriteAllText(Path.Combine(Program.DataDir, "messwerte.txt"), Report()); }
-                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + "Benachrichtigungen: " + _toasts.State + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
+                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + "Benachrichtigungen: " + _toasts.State + Environment.NewLine + "Mikrofon: " + _desk.Describe() + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
                 }
             }
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }

@@ -193,7 +193,22 @@ sealed class SoundDesk : IDisposable
     }
 
     /* Durchleitung: echtes Mikrofon -> Treiber. Discord hört dann Stimme und Geräusche aus einem Gerät. */
-    WasapiCapture? _cap; WasapiOut? _through; string _capId = ""; long _nextTry;
+    WasapiCapture? _cap; WasapiOut? _through; string _capId = "", _why = "kein Treiber"; long _nextTry, _listenUntil; float _peak;
+
+    /// <summary>Nimmt gerade ein Programm vom Treiber auf? Nur dann muss die Stimme dort ankommen, sonst bleibt das Mikrofon frei.</summary>
+    static bool Listened(MMDevice cable)
+    {
+        var all = cable.AudioSessionManager.Sessions; bool hit = false;
+        for (int i = 0; i < all.Count; i++) using (var s = all[i]) hit |= s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive && s.GetProcessID != Environment.ProcessId;
+        return hit;
+    }
+
+    /// <summary>Für die Messwerte: Läuft die Stimme durch, und war etwas zu hören?</summary>
+    public string Describe() { string s = $"{_why}, Soundboard {(_s.board ? "an" : "aus")}, lautester Pegel {_peak * 100:0} %"; _peak = 0; return s; }
+
+    // Klappt das Umstellen nicht, soll die Stimme trotzdem durchlaufen.
+    string _lastBad = "";
+    void TryDefault(string id) { try { SetDefault(id); } catch (Exception e) when (e is COMException or InvalidCastException) { if (e.Message != _lastBad) Log.Write("Standardgerät: " + e.Message); _lastBad = e.Message; } }
 
     /// <summary>Etwa jede Sekunde aufrufen: hält die Durchleitung am Laufen und die Standardgeräte richtig.</summary>
     public void Watch()
@@ -201,18 +216,22 @@ sealed class SoundDesk : IDisposable
         lock (_gate)
         {
             if (Environment.TickCount64 < _nextTry) return;
-            _nextTry = Environment.TickCount64 + 3000;
+            _nextTry = Environment.TickCount64 + 1500;
             using var en = new MMDeviceEnumerator(); var outs = All(en, DataFlow.Render); var mics = All(en, DataFlow.Capture);
             try
             {
                 var cable = outs.FirstOrDefault(Cable); var cmic = mics.FirstOrDefault(Cable);
-                if (cable == null || cmic == null) { Stop(); return; }
+                if (cable == null || cmic == null) { Stop(); _why = "kein Treiber"; return; }
                 // Die Installation vom Treiber macht ihn gern zum Lautsprecher. Dann wäre der PC plötzlich still.
-                if (Default(en, DataFlow.Render) == cable.ID && (outs.FirstOrDefault(d => d.ID == _s.output) ?? outs.FirstOrDefault(d => !Cable(d))) is { } speaker) SetDefault(speaker.ID);
+                if (Default(en, DataFlow.Render) == cable.ID && (outs.FirstOrDefault(d => d.ID == _s.output) ?? outs.FirstOrDefault(d => !Cable(d))) is { } speaker) TryDefault(speaker.ID);
                 var src = Source(en, mics); string? def = Default(en, DataFlow.Capture);
-                if (!_s.board) { Stop(); if (def == cmic.ID && src != null) SetDefault(src.ID); return; }
-                if (src == null) { Stop(); return; }
-                if (def != cmic.ID) SetDefault(cmic.ID);
+                if (src == null) { Stop(); _why = "kein Mikrofon"; return; }
+                if (def != (_s.board ? cmic.ID : src.ID)) { if (_s.board || def == cmic.ID) TryDefault(_s.board ? cmic.ID : src.ID); }
+                // Wer den Treiber fest als Mikrofon gewählt hat, soll auch ohne Soundboard zu hören sein.
+                bool heard; try { heard = Listened(cmic); } catch (Exception e) when (e is COMException or NotImplementedException or InvalidCastException) { heard = true; }
+                if (heard) _listenUntil = Environment.TickCount64 + 10_000;
+                if (!_s.board && Environment.TickCount64 > _listenUntil) { Stop(); _why = "niemand hört über den Treiber zu"; return; }
+                _why = "Stimme läuft durch";
                 if (_cap != null && _capId == src.ID && _through?.PlaybackState == PlaybackState.Playing) return;
                 Stop(); StartThrough(src.ID, cable.ID);
             }
@@ -227,10 +246,11 @@ sealed class SoundDesk : IDisposable
         _cap = new WasapiCapture(en.GetDevice(mic), true, 20); _capId = mic;
         var buf = new BufferedWaveProvider(_cap.WaveFormat) { BufferDuration = TimeSpan.FromMilliseconds(600), DiscardOnBufferOverflow = true };
         // Zwei Geräte haben nie ganz genau dieselbe Uhr. Staut sich Ton an, lieber kurz verwerfen als immer später werden.
-        _cap.DataAvailable += (_, e) => { if (buf.BufferedDuration.TotalMilliseconds > 180) buf.ClearBuffer(); buf.AddSamples(e.Buffer, 0, e.BytesRecorded); };
+        bool isFloat = _cap.WaveFormat.BitsPerSample == 32;
+        _cap.DataAvailable += (_, e) => { if (isFloat) foreach (float v in MemoryMarshal.Cast<byte, float>(e.Buffer.AsSpan(0, e.BytesRecorded))) _peak = Math.Max(_peak, Math.Abs(v)); if (buf.BufferedDuration.TotalMilliseconds > 180) buf.ClearBuffer(); buf.AddSamples(e.Buffer, 0, e.BytesRecorded); };
         _through = new WasapiOut(en.GetDevice(cable), AudioClientShareMode.Shared, true, 30);
         _through.Init(buf); _cap.StartRecording(); _through.Play();
-        Log.Write("Soundboard: Mikrofon wird durchgeleitet");
+        Log.Write($"Soundboard: Mikrofon wird durchgeleitet, {_cap.WaveFormat}");
     }
 
     void Stop()
@@ -308,7 +328,7 @@ sealed class SoundDesk : IDisposable
         Silence();
         lock (_gate)
         {
-            Stop(); if (!_s.board) return;
+            Stop();
             try { using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); if (l.Any(d => Cable(d) && d.ID == Default(en, DataFlow.Capture)) && Source(en, l) is { } src) SetDefault(src.ID); foreach (var d in l) d.Dispose(); }
             catch (Exception e) { Log.Write("Soundboard beenden: " + e.Message); }
         }
