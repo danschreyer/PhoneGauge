@@ -157,7 +157,7 @@ function home(d){CFG.tiles.forEach(function(t,i){
   var o=CFG.tile[t],v=tileVal(t,d),cl='card tile',lc='low',ar='',tv=t==='cpu'?M.ct.get(d):t==='gpu'?M.gt.get(d):null;
   if(o.warn&&has(tv)){if(tv>=o.warn+10){cl+=' critc';lc+=' crit';ar=' <small>▲ zu heiß</small>'}else if(tv>=o.warn){cl+=' hotc';lc+=' hot';ar=' <small>▲ heiß</small>'}}
   $('t'+i).className=cl+($('t'+i)._down?' down':'');
-  glide('t'+i,v,function(x){if(o.style==='line')return;var p=$('tr'+i);if(!p)return;p.setAttribute('d',arc((x||0)/100));p.setAttribute('stroke',tint(o.c));p.style.visibility=x>=.5?'visible':'hidden';txt($('tv'+i),x===null?'–':Math.round(x)+'<small> %</small>')});
+  glide('t'+i,v,function(x){if(o.style==='line')return;var p=$('tr'+i);if(!p)return;p.setAttribute('d',arc((x||0)/100));p.setAttribute('stroke',tint(o.c));p.style.visibility=x>=.5?'':'hidden';txt($('tv'+i),x===null?'–':Math.round(x)+'<small> %</small>')});
   if(o.style==='line'){if(!$('tv'+i)._o)$('tv'+i).insertAdjacentHTML('afterend','<small>%</small>');odo($('tv'+i),v);if(M[RING[t]])chart($('tc'+i),{ids:[RING[t]],cols:[tint(o.c)],span:60,pad:0,fill:1});else chart($('tc'+i),{ids:['gv'],cols:[tint(o.c)],span:60,pad:0,fill:1})}
   else $('ts'+i).className=lc;
   // Ist es zu heiß, zählt nur noch die Temperatur.
@@ -277,7 +277,7 @@ function music(at){var ids='';open({k:'music',html:function(){return headBar('Mu
   '<div class="body"><div id="ml"><div class="cover'+(art?' art':'')+'" id="mc" style="'+art+'">'+svg('note')+'<canvas id="mviz"></canvas></div><div class="t" id="mt"></div><div class="a" id="ma"></div><div style="display:flex;width:100%" id="mseek">'+slider('seek')+'</div><div class="tm" id="mtm"><span id="mp"></span><span id="md"></span></div><div class="kk"><div class="ib" data-tap="do:prev">'+svg('prev')+'</div><div class="ib main" data-tap="do:play" id="mplay"></div><div class="ib" data-tap="do:next">'+svg('next')+'</div></div></div>'+
   '<div class="card" style="padding:1rem .8rem;display:flex;flex-direction:column"><div class="app all" data-hold="volset"><div class="ic">'+svg('vol').replace('<svg','<svg style="width:2.4rem;fill:#ededee"')+'</div><div class="nm">Gesamt</div>'+slider('vol')+'<div class="pc" id="pc-vol" data-tap="volset"></div><div class="mu" id="mu-vol" data-tap="do:out"></div></div><div class="scroll" id="apps" style="flex:1;min-height:0"></div></div></div>'},
  draw:function(d){var m=d.media;txt($('mt'),m?esc(m.title):'Keine Musik');txt($('ma'),m?esc(m.artist+(m.album&&m.album!==m.title?' · '+m.album:'')):'Mit Start öffnet sich Spotify');txt($('mplay'),svg(m&&m.playing?'pause':'play'));
-  var ok=m&&has(m.dur);$('mseek').style.visibility=$('mtm').style.visibility=ok?'visible':'hidden';$('mseek').style.pointerEvents=ok&&m.seek?'':'none';if(ok){SL.seek.max=m.dur;txt($('md'),mmss(m.dur));seekTick()}
+  var ok=m&&has(m.dur);$('mseek').style.visibility=$('mtm').style.visibility=ok?'':'hidden';$('mseek').style.pointerEvents=ok&&m.seek?'':'none';if(ok){SL.seek.max=m.dur;txt($('md'),mmss(m.dur));seekTick()}
   if(drag!=='vol'){sync('vol');label('vol',SL.vol.get())}txt($('mu-vol'),svg(d.mute?'mute':'vol'));$('mu-vol').className='mu'+(d.mute?' x':'');
   var a=(d.mix&&d.mix.apps)||[],k=a.map(function(x){return x.k+(ICON[x.k]?1:0)}).join();if(k!==ids&&!drag){ids=k;$('apps').innerHTML=a.map(appRow).join('')||'<div class="hint" style="padding:2rem">Gerade gibt kein Programm Ton aus. Sobald eines loslegt, steht es hier.</div>'}
   a.forEach(function(x){var id='app:'+x.k,r=$('ar-'+x.k);if(!r)return;r.className='app'+(x.on?'':' quiet')+(r._down?' down':'');if(drag!==id){sync(id);label(id,sl(id).get())}txt(r.lastChild,svg(x.m?'mute':'vol'));r.lastChild.className='mu'+(x.m?' x':'')})}},at)}
@@ -365,5 +365,5 @@ window.onPhone=function(p,t,ch){PH={p:p,t:t};var e=$('phone'),hot=t>=43;e.classN
 window.onOffline=function(){offline=true;greeted=false;mhi=false;offAt=Date.now();$('off').style.display='block';if(sheet)close();closepop();if(full&&full!=='ring')hideFull();if(page)go(0)};
 var step=0,PX=[[0,0],[.5,.3],[.9,0],[.5,-.4],[0,-.7],[-.5,-.4],[-.9,0],[-.5,.4]];
 setInterval(function(){step=(step+1)%PX.length;$('shift').style.transform='translate('+PX[step][0]+'rem,'+PX[step][1]+'rem)'},120000);
-window._t={go:go,cfg:function(){return CFG},M:M,back:function(s){T0-=s*1000},V:function(){return V},live:function(){return{calm:calmV}}};
+window._t={go:go,run:run,cfg:function(){return CFG},M:M,back:function(s){T0-=s*1000},V:function(){return V},live:function(){return{calm:calmV}}};
 

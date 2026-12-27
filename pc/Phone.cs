@@ -63,7 +63,9 @@ sealed class Phone(string adb)
             "settings put system screen_off_timeout 15000",
             "settings put global stay_on_while_plugged_in 0",
             "locksettings set-disabled true",
-            "dumpsys deviceidle whitelist +" + App })
+            "dumpsys deviceidle whitelist +" + App,
+            // Welcher Browser die Anzeige zeichnet, hilft beim Nachstellen von Darstellungsfehlern.
+            "dumpsys webviewupdate | grep -i current" })
         {
             var (code, text) = Shell(c);
             Log.Write($"Handy: {c} -> {code} {text}");
