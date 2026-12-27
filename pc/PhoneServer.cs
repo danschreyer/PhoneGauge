@@ -1,0 +1,87 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace A5Monitor;
+
+/// <summary>Gibt dem Handy die Werte. Hört nur auf diesen PC selbst; das Handy kommt über das USB-Kabel hierher.</summary>
+sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
+{
+    public const int Port = 47800;
+    static readonly Regex Commands = new(@"^(play|next|prev|mute|mic|out|spotify|discord|vol \d{1,3}|step -?\d{1,2}|app [0-9A-F]{8} \d{1,3}|appmute [0-9A-F]{8}|seek \d{1,5}|jump -?\d{1,3})$", RegexOptions.CultureInvariant);
+
+    sealed class Client(TcpClient tcp) { public readonly TcpClient Tcp = tcp; public int Art = -1; public readonly HashSet<string> Icons = []; }
+    readonly List<Client> _clients = [];
+    readonly TcpListener _l = new(IPAddress.Loopback, Port);
+    volatile bool _closed;
+
+    public bool HasClient { get { lock (_clients) return _clients.Count > 0; } }
+
+    public static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+
+    public void Start() { _l.Start(); _ = Accept(); }
+
+    async Task Accept()
+    {
+        while (!_closed)
+            try { _ = Serve(await _l.AcceptTcpClientAsync()); }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException or InvalidOperationException) { if (!_closed) await Task.Delay(500); }
+    }
+
+    async Task Serve(TcpClient tcp)
+    {
+        var c = new Client(tcp);
+        try
+        {
+            tcp.NoDelay = true; tcp.SendTimeout = 3000;
+            var buf = new byte[128]; int n = 0; bool ok = false;
+            var s = tcp.GetStream();
+            using var hello = new CancellationTokenSource(5000);
+            while (true)
+            {
+                int got = await s.ReadAsync(buf.AsMemory(n), ok ? CancellationToken.None : hello.Token);
+                if (got == 0) return;
+                n += got;
+                int nl;
+                while ((nl = Array.IndexOf(buf, (byte)'\n', 0, n)) >= 0)
+                {
+                    string line = Encoding.ASCII.GetString(buf, 0, nl).Trim();
+                    Array.Copy(buf, nl + 1, buf, 0, n -= nl + 1);
+                    if (!ok)
+                    {
+                        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(line), Encoding.ASCII.GetBytes("A5 " + token))) return;
+                        ok = true;
+                        lock (_clients) _clients.Add(c);
+                    }
+                    else if (line.StartsWith("C ") && Commands.IsMatch(line[2..])) onCommand(line[2..]);
+                }
+                if (n == buf.Length) return;
+            }
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or SocketException) { }
+        finally { Drop(c); }
+    }
+
+    void Drop(Client c) { lock (_clients) _clients.Remove(c); c.Tcp.Dispose(); }
+
+    /// <param name="icons">Symbole der Programme. Jedes Handy bekommt jedes nur einmal.</param>
+    public void Send(string json, string art, int artVersion, IEnumerable<(string key, string png)>? icons = null)
+    {
+        Client[] all; lock (_clients) all = _clients.ToArray();
+        foreach (var c in all)
+            try
+            {
+                var s = c.Tcp.GetStream();
+                s.Write(Encoding.UTF8.GetBytes("D " + json + "\n"));
+                if (c.Art != artVersion) { s.Write(Encoding.UTF8.GetBytes("I " + art + "\n")); c.Art = artVersion; }
+                foreach (var (key, png) in icons ?? []) if (png != "" && c.Icons.Add(key)) s.Write(Encoding.UTF8.GetBytes($"P {key} {png}\n"));
+            }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { Drop(c); }
+    }
+
+    public void DropAll() { Client[] all; lock (_clients) all = _clients.ToArray(); foreach (var c in all) Drop(c); }
+
+    public void Dispose() { _closed = true; _l.Stop(); DropAll(); }
+}

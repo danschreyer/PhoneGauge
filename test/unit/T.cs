@@ -1,0 +1,76 @@
+using System.Diagnostics; using System.Net.Sockets; using System.Text; using System.Text.Json;
+namespace A5Monitor;
+static class Program { public static string InstallDir = "x"; public static string DataDir = Directory.CreateTempSubdirectory().FullName;
+ static int bad; static void Ok(bool b, string n) { Console.WriteLine((b ? "ok   " : "FEHLER ") + n); if (!b) bad++; }
+ static void MixerTest() {
+  string f = Path.Combine(DataDir, "mix.json"); var o = new Out("kopfhörer", -12); var o2 = new Out("boxen", -6); IOutput? Find(string id) => id == o.Id ? o : id == o2.Id ? o2 : null;
+  var dis = new Snd("DIS", 1f); var spo = new Snd("SPO", .5f); var game = new Snd("GAM", 1f); List<ISound> all = [dis, spo, game];
+  bool N(double a, double b, double e = .02) => Math.Abs(a - b) < e;
+  // Was am Ohr ankommt: Gerät mal Programm
+  double Ear(Snd s) => Math.Pow(10, o.Db / 20) * s.Vol; double d0 = Ear(dis), s0 = Ear(spo), g0 = Ear(game);
+  var m = new Mixer(f, Find); m.SetApp(o, all, "SPO", .25); Ok(N(spo.Vol, .25) && N(o.Db, -12) && !File.Exists(f), "Mischer: bis 100 % nur das Programm"); m.SetApp(o, all, "SPO", .5);
+  m.SetApp(o, all, "DIS", 2); Ok(N(Ear(dis) / d0, 2) && N(Ear(spo) / s0, 1) && N(Ear(game) / g0, 1), $"200 %: doppelt so stark, Rest gleich ({o.Db:0.0} dB)"); Ok(N(m.Shown(dis), 2) && N(m.Shown(spo), .5) && N(m.Master(o), o.At(-12)), "angezeigt wird, was gemeint ist");
+  Ok(all.All(s => ((Snd)s).Loudest <= 1f) && o.LoudestEar(all) <= Math.Pow(10, -12 / 20d) * 2.05, "nie kurz zu laut");
+  var neu = new Snd("NEU", 1f); all.Add(neu); m.Sync(o, all); Ok(N(neu.Vol, .5), "neues Programm wird angepasst"); neu.Vol = .25f; m.Sync(o, all); Ok(N(m.Shown(neu), .5), "Änderung im Windows-Mischer zählt");
+  m.SetMaster(o, all, o.At(-20)); Ok(N(o.Db, -14, .1) && N(m.Shown(dis), 2) && N(m.Master(o), o.At(-20)), "Gesamt leiser bei 200 %"); o.Db -= 4; m.Sync(o, all); Ok(N(m.Master(o), o.At(-24)), "Lautstärketaste am PC");
+  m.SetMaster(o, all, o.At(-3)); Ok(N(o.Db, 0, .1) && N(m.Limit(o), 1.41) && N(m.Shown(dis), 1.41) && N(m.Shown(game), 1), "wenig Luft: Grenze stimmt");
+  // Absturz: neues Programm findet den Stand in der Datei
+  m.SetMaster(o, all, o.At(-12)); m = new Mixer(f, Find); m.Sync(o, all); Ok(N(m.Shown(dis), 2) && N(m.Master(o), o.At(-12)) && N(o.Db, -6, .1), "nach Absturz weiter richtig");
+  all.Remove(spo); m.Release(o, all); Ok(N(o.Db, -12, .1) && N(game.Vol, 1) && N(dis.Vol, 1), "Beenden stellt alles zurück"); spo.Vol = .25f;
+  m = new Mixer(f, Find); all.Add(spo); m.Sync(o, all); Ok(N(m.Shown(spo), .5) && N(m.Shown(dis), 2) && N(Ear(dis) / d0, 2), "nächster Start: Wunsch wieder da, fehlendes Programm nachgeholt");
+  foreach (var s in all) ((Snd)s).Out = o2.Id; m.Sync(o2, all); Ok(N(o.Db, -12, .1) && N(o2.Db, 0, .1) && N(m.Shown(dis), 2), "Gerätewechsel: altes zurückgestellt");
+  m.SetApp(o2, all, "DIS", 1); Ok(N(o2.Db, -6, .1) && N(dis.Vol, 1) && N(game.Vol, 1) && !File.Exists(f), "zurück auf 100 %: alles wie vorher"); dis.Main = false; m.SetApp(o2, all, "DIS", 2); Ok(N(dis.Vol, 1) && N(o2.Db, -6, .1), "anderes Ausgabegerät: höchstens 100 %"); }
+ static async Task<int> Main(string[] a) {
+  // FPS: 100 FPS mit einem langen Bild
+  var s = new FrameStats(); s.Line("Application,ProcessID,SwapChainAddress,PresentRuntime,CPUStartTime,MsBetweenPresents", 0);
+  double t = 0; for (int i = 0; i < 1000; i++) { double ms = i == 500 ? 90 : 10; t += ms / 1000; s.Line($"fgfs.exe,42,0x1,Other,1,{ms.ToString(System.Globalization.CultureInfo.InvariantCulture)}", t); s.Line("chrome.exe,7,0x2,DXGI,1,16.6", t); }
+  var f = s.Read(42, t); Ok(f is { v: 100, stut: 1, game: "fgfs" } && f.avg is > 98 and < 100 && f.low is > 50 and < 60, "FPS " + f);
+  Ok(s.Read(7, t)?.game == "fgfs", "Browser zählt nicht, Spiel im Hintergrund bleibt"); Ok(s.Read(42, t + 5) == null, "Spiel beendet"); Ok(new FrameStats().Read(1, 0) == null, "ohne Daten");
+  s.Line("kaputt", t); s.Line("fgfs.exe,42,0x1,Other,1,NA", t); Ok(true, "kaputte Zeilen");
+  // Monitor: Zeilen kommen alle 0,5 s im Schub, der Desktop zeigt 40 Bilder, danach steht er still
+  var w = new FrameStats(); w.Line("Application,ProcessID,SwapChainAddress,TimeInSeconds,MsBetweenPresents", 0);
+  void Feed(string app, int pid, int rate, double from, double to) { for (double x = from; x < to; x += 1d / rate) w.Line(FormattableString.Invariant($"{app},{pid},0x1,{x},{1000d / rate}"), 100 + Math.Ceiling(x * 2) / 2); }
+  Ok(w.ReadShown(9, 60, 100) == null, "Monitor ohne Daten"); Feed("dwm.exe", 5, 40, 0.01, 10);
+  var sh = w.ReadShown(9, 60, 110.6)!; Ok(sh.v.Length == 10 && sh.v.All(x => x is >= 39 and <= 41), "Monitor Desktop " + string.Join(" ", sh.v));
+  Feed("spiel.exe", 9, 200, 5, 10); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 199 and <= 201), "Vollbildspiel zählt mit allen Bildern"); Ok(w.ReadShown(1, 60, 110.6)!.v.All(x => x < 42), "anderes Programm im Vordergrund");
+  var ws = new FrameStats(); ws.Line("Application,ProcessID,SwapChainAddress,TimeInMs,MsBetweenPresents", 0); for (double x = 0.01; x < 10; x += 1 / 30d) ws.Line(FormattableString.Invariant($"dwm.exe,5,0x1,{x * 1000},33"), 100 + Math.Ceiling(x)); Ok(ws.ReadShown(9, 60, 111)!.v.All(x => x is >= 29 and <= 31), "Zeiten in Millisekunden, Zeilen im Sekundenschub");
+  var sz = w.ReadShown(9, 60, 116)!; Ok(sz.v.All(x => x == 0) && sz.n - sh.n is >= 21 and <= 22, "Stillstand ist 0"); w.Reset(); Ok(w.ReadShown(9, 60, 116) == null, "PresentMon neu gestartet");
+  // Kein dwm in den Zeilen: Browser zählt trotzdem. Unlesbarer Name, aber bekannte Nummer: zählt als Desktop
+  w.Line("Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,PresentFlags,AllowsTearing,PresentMode,TimeInSeconds,MsBetweenPresents", 0); Ok(w.ReadShown(9, 60, 100) == null, "neue Spalten");
+  void Feed2(string app, int pid, int rate) { for (double x = 0.01; x < 10; x += 1d / rate) w.Line(FormattableString.Invariant($"{app},{pid},0x0,Other,-1,0,0,Hardware: Independent Flip,{x},{1000d / rate}"), 100 + Math.Ceiling(x * 2) / 2); }
+  Feed2("chrome.exe", 3, 30); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 29 and <= 31), "ohne dwm zählt das Programm mit den meisten Bildern");
+  w.DesktopPids = [5]; Feed2("<unknown>", 5, 20); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 19 and <= 21), "dwm über die Nummer erkannt");
+  Feed2("PEAK.exe", 9, 55); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 54 and <= 56) && w.Read(9, 110) is { game: "PEAK" }, "Vulkan-Spiel"); Console.WriteLine(w.Describe(110));
+  // adb
+  var d = Phone.ParseDevices("* daemon started successfully\r\nList of devices attached\r\n52003abc\tdevice\r\nxyz\tunauthorized\r\n\r\n"); Ok(d.Count == 2 && d[0] == ("52003abc", "device") && d[1].state == "unauthorized", "Geräteliste");
+  // Claude: nur die eigene Statuszeile verschwindet
+  var w1 = Claude.Without("{\"model\":\"ü\", /*x*/ \"statusLine\":{\"type\":\"command\",\"command\":\"powershell -File C:/x/claude-statusline.ps1\"},}"); Ok(w1 != null && w1.Contains("\"ü\"") && !w1.Contains("statusLine"), "Claude-Statuszeile weg");
+  Ok(Claude.Without("{\"statusLine\":{\"type\":\"command\",\"command\":\"meins\"}}") == null && Claude.Without("{}") == null, "eigene Statuszeile bleibt");
+  MixerTest();
+  // Stumm
+  string mf = Path.Combine(DataDir, "m.txt"); var m1 = new FakeMic("a"); var m2 = new FakeMic("b") { Muted = true }; List<IMic> mics = [m1, m2];
+  var ml = new MuteLogic(mf); ml.Watch(mics); Ok(ml.Toggle(false, mics) && m1.Muted && m2.Muted, "Stumm: Ton und Mikrofone aus");
+  var m3 = new FakeMic("c"); mics.Add(m3); ml.Watch(mics); Ok(m3.Muted, "neu angestecktes Mikrofon geht auch aus");
+  ml = new MuteLogic(mf); Ok(!ml.Toggle(true, mics) && !m1.Muted && m2.Muted && !m3.Muted && !File.Exists(mf), "nach Neustart wieder an, vorher stummes bleibt stumm");
+  m1.Muted = m3.Muted = true; Ok(!ml.Toggle(true, mics) && !m2.Muted, "von anderer Stelle stumm: Taste macht alles an"); Ok(ml.Toggle(true, mics) && m1.Muted, "Ton aus, Mikro offen: Taste schließt Mikro"); Ok(MuteLogic.Open([]) == null && new MuteLogic(mf + "x").Toggle(false, []), "ohne Mikrofon");
+  // Server
+  var got = new List<string>(); var srv = new PhoneServer("GEHEIM", c => { lock (got) got.Add(c); }); srv.Start();
+  using (var x = new TcpClient("127.0.0.1", PhoneServer.Port)) { x.GetStream().Write("GET / HTTP/1.1\n\nC mute\n"u8); await Task.Delay(300); Ok(!srv.HasClient && got.Count == 0 && x.GetStream().Read(new byte[9]) == 0, "falscher Schlüssel fliegt raus"); }
+  using (var x = new TcpClient("127.0.0.1", PhoneServer.Port)) { x.GetStream().Write("A5 GEH"u8); await Task.Delay(100); x.GetStream().Write("EIM\nC mute\nC format\nC app 12AB34CD 150\nC app x 1\nC step -5\n"u8); await Task.Delay(300);
+   Ok(srv.HasClient && string.Join(",", got) == "mute,app 12AB34CD 150,step -5", "nur erlaubte Befehle"); srv.Send("{}", "BILD", 1); srv.Send("{}", "BILD", 1); await Task.Delay(100); var b = new byte[99]; int n = x.GetStream().Read(b); Ok(Encoding.ASCII.GetString(b, 0, n) == "D {}\nI BILD\nD {}\n", "Bild nur einmal"); }
+  await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
+  var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
+  Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
+  Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
+static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }
+
+class FakeMic(string id) : IMic { public string Id => id; public bool Muted { get; set; } }
+
+class Out(string id, float db) : IOutput {
+ float _db = db; public string Id => id; public float MaxDb => 0; public List<float> Seen = [db];
+ // Wie Windows: Prozent und Dezibel hängen krumm zusammen, das Gerät rundet auf Viertelschritte.
+ public float Db { get => _db; set { _db = MathF.Round(Math.Clamp(value, -65, 0) * 16) / 16; Seen.Add(_db); } }
+ public float At(double d) => (float)Math.Pow(10, d / 33.2); public float Scalar { get => At(_db); set => Db = (float)(33.2 * Math.Log10(Math.Max(value, .011))); }
+ public double LoudestEar(List<ISound> all) => Math.Pow(10, _db / 20) * all.Max(s => s.Vol); }
+class Snd(string key, float v) : ISound {
+ float _v = v; public string Out = "a"; public float Loudest = v; public bool Main { get; set; } = true; public string Key => key; public string Instance => key + "1"; public float Vol { get => _v; set { _v = value; Loudest = Math.Max(Loudest, value); } } }
