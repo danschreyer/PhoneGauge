@@ -1,0 +1,13 @@
+# Schlüssel der App, nie veröffentlichen / app signing key, never publish
+*.keystore
+*.jks
+
+# Fremde und gebaute Dateien / third-party and built files
+pc/payload/*.exe
+pc/payload/*.apk
+bin/
+obj/
+build/
+*.exe
+*.apk
+__pycache__/
