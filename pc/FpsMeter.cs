@@ -14,7 +14,7 @@ sealed class FrameStats
         "code", "devenv", "winword", "excel", "powerpnt", "outlook", "olk", "teams", "ms-teams", "whatsapp", "telegram", "msedgewebview2", "vlc", "obs64", "nvidia app", "nvcontainer",
         "nvidia overlay", "radeonsoftware", "gamebar", "gamebarftserver", "windowsterminal", "notepad", "photos", "phoneexperiencehost", "widgets", "snippingtool", "zoom", "a5monitor", "logonui" };
 
-    sealed class Chain { public string App = ""; public int Pid; public readonly Queue<(double at, double ms, double stamp)> Frames = new(); }
+    sealed class Chain { public string App = ""; public int Pid; public double Usual; public readonly Queue<(double at, double ms, double stamp, bool jerk)> Frames = new(); }
     readonly Dictionary<(int pid, string chain), Chain> _chains = new();
     int _iApp = -1, _iPid, _iChain, _iMs, _iTime;
     int _lastGame;
@@ -41,7 +41,10 @@ sealed class FrameStats
         {
             _offset = Math.Max(_offset, stamp - now);
             if (!_chains.TryGetValue((pid, c[_iChain]), out var ch)) _chains[(pid, c[_iChain])] = ch = new Chain { Pid = pid, App = Path.GetFileNameWithoutExtension(c[_iApp]) };
-            ch.Frames.Enqueue((now, ms, stamp));
+            // Ein Ruckler: deutlich länger als die Bilder davor und lang genug, um ihn zu sehen.
+            bool jerk = ch.Usual > 0 && ms > 25 && ms > 2.5 * ch.Usual;
+            ch.Usual = ch.Usual == 0 ? ms : ch.Usual + (Math.Min(ms, 3 * ch.Usual) - ch.Usual) * .05;
+            ch.Frames.Enqueue((now, ms, stamp, jerk));
             _rows++;
             if (IsDesktop(ch.App, pid)) _desktopSeen = true;
         }
@@ -74,16 +77,17 @@ sealed class FrameStats
         {
             if (_rows == 0) return null;
             long last = (long)Math.Floor((now + _offset - 1.5) * 4);
-            var v = new int[10];
+            var v = new int[10]; var jerks = new int[10];
             foreach (var ch in _chains.Where(x => !_desktopSeen || x.Key.pid == foregroundPid || IsDesktop(x.Value.App, x.Key.pid)).Select(x => x.Value))
             {
-                int cap = !IsDesktop(ch.App, 0) && !NoGame.Contains(ch.App) && ch.Pid == foregroundPid ? int.MaxValue : hz ?? int.MaxValue;
+                bool game = !IsDesktop(ch.App, 0) && !NoGame.Contains(ch.App) && ch.Pid == foregroundPid;
+                int cap = game ? int.MaxValue : hz ?? int.MaxValue;
                 var n = new int[v.Length];
                 foreach (var f in ch.Frames)
-                    for (int i = 0; i < n.Length; i++) { double end = (last - n.Length + 1 + i) / 4d; if (f.stamp > end - 1 && f.stamp <= end) n[i]++; }
+                    for (int i = 0; i < n.Length; i++) { double end = (last - n.Length + 1 + i) / 4d; if (f.stamp > end - 1 && f.stamp <= end) n[i]++; if (game && f.jerk && f.stamp > end - .25 && f.stamp <= end) jerks[i]++; }
                 for (int i = 0; i < n.Length; i++) v[i] = Math.Max(v[i], Math.Min(n[i], cap));
             }
-            return new Shown(last, v);
+            return new Shown(last, v, jerks);
         }
     }
 
@@ -114,7 +118,7 @@ sealed class FrameStats
         var all = best.Value.Frames.Select(f => f.ms).ToArray();
         var slow = all.OrderDescending().Take(Math.Max(1, all.Length / 100)).Average();
         double median = all.Order().ElementAt(all.Length / 2);
-        return new Fps(Math.Round(1000 / recent.Average(), 1), Math.Round(1000 / all.Average(), 1), Math.Round(1000 / slow, 1), all.Count(x => x > 25 && x > 2.5 * median), best.Value.App);
+        return new Fps(Math.Round(1000 / recent.Average(), 1), Math.Round(1000 / all.Average(), 1), Math.Round(1000 / slow, 1), all.Count(x => x > 25 && x > 2.5 * median), best.Value.App, pid);
     }
 }
 

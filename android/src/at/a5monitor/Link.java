@@ -9,7 +9,7 @@ import java.net.Socket;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-/** Hält die Verbindung zum PC-Programm. Zeilen vom PC: "D json", "I bild", "P programm symbol". Zeilen zum PC: "A5 schlüssel", "C befehl". */
+/** Hält die Verbindung zum PC-Programm. Zeilen vom PC: "D json", "I bild", "P programm symbol", andere Buchstaben mit einem JSON-Wert. Zeilen zum PC: "A5 schlüssel", "C befehl". */
 class Link extends Thread {
     interface Listener {
         void onState(Link from, boolean online);

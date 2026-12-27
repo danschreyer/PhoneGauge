@@ -10,7 +10,7 @@ namespace A5Monitor;
 sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
 {
     public const int Port = 47800;
-    static readonly Regex Commands = new(@"^(play|next|prev|mute|mic|out|spotify|discord|vol \d{1,3}|step -?\d{1,2}|app [0-9A-F]{8} \d{1,3}|appmute [0-9A-F]{8}|seek \d{1,5}|jump -?\d{1,3})$", RegexOptions.CultureInvariant);
+    static readonly Regex Commands = new(@"^(play|next|prev|mute|mic|out|spotify|discord|vol \d{1,3}|step -?\d{1,2}|app [0-9A-F]{8} \d{1,3}|appmute [0-9A-F]{8}|seek \d{1,5}|jump -?\d{1,3}|hist|restore|(kill|close) [0-9A-F]{8}|backup [A-Za-z0-9+/=]{1,60000})$", RegexOptions.CultureInvariant);
 
     sealed class Client(TcpClient tcp) { public readonly TcpClient Tcp = tcp; public int Art = -1; public readonly HashSet<string> Icons = []; }
     readonly List<Client> _clients = [];
@@ -36,7 +36,7 @@ sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
         try
         {
             tcp.NoDelay = true; tcp.SendTimeout = 3000;
-            var buf = new byte[128]; int n = 0; bool ok = false;
+            var buf = new byte[256]; int n = 0; bool ok = false;
             var s = tcp.GetStream();
             using var hello = new CancellationTokenSource(5000);
             while (true)
@@ -57,7 +57,8 @@ sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
                     }
                     else if (line.StartsWith("C ") && Commands.IsMatch(line[2..])) onCommand(line[2..]);
                 }
-                if (n == buf.Length) return;
+                // Nur die Sicherung der Einstellungen ist länger als eine kurze Zeile.
+                if (n == buf.Length) { if (!ok || n > 64_000) return; Array.Resize(ref buf, n * 2); }
             }
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or SocketException) { }
@@ -73,11 +74,23 @@ sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
         foreach (var c in all)
             try
             {
-                var s = c.Tcp.GetStream();
-                s.Write(Encoding.UTF8.GetBytes("D " + json + "\n"));
-                if (c.Art != artVersion) { s.Write(Encoding.UTF8.GetBytes("I " + art + "\n")); c.Art = artVersion; }
-                foreach (var (key, png) in icons ?? []) if (png != "" && c.Icons.Add(key)) s.Write(Encoding.UTF8.GetBytes($"P {key} {png}\n"));
+                lock (c)
+                {
+                    var s = c.Tcp.GetStream();
+                    s.Write(Encoding.UTF8.GetBytes("D " + json + "\n"));
+                    if (c.Art != artVersion) { s.Write(Encoding.UTF8.GetBytes("I " + art + "\n")); c.Art = artVersion; }
+                    foreach (var (key, png) in icons ?? []) if (png != "" && c.Icons.Add(key)) s.Write(Encoding.UTF8.GetBytes($"P {key} {png}\n"));
+                }
             }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { Drop(c); }
+    }
+
+    /// <summary>Einzelne Antwort: H Tagebuch, R gesicherte Einstellungen, T Satz zum Anzeigen, B Verabschiedung.</summary>
+    public void Reply(char kind, string json)
+    {
+        Client[] all; lock (_clients) all = _clients.ToArray();
+        foreach (var c in all)
+            try { lock (c) c.Tcp.GetStream().Write(Encoding.UTF8.GetBytes($"{kind} {json}\n")); }
             catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { Drop(c); }
     }
 

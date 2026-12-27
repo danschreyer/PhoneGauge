@@ -16,6 +16,9 @@ sealed class Sensors : IDisposable
     long _lastTop;
     Nvml? _nv;
     Top[] _top = [];
+    /// <summary>Prozesse aller Browser. Jeder offene Tab hat ungefähr einen eigenen.</summary>
+    public int BrowserParts { get; private set; }
+    static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "firefox", "opera", "brave", "vivaldi" };
     public Top[] TopMemory { get; private set; } = [];
 
     public void Open()
@@ -153,11 +156,13 @@ sealed class Sensors : IDisposable
         if (secs is > 0 and < 3) return _top;
         var cur = new Dictionary<int, TimeSpan>();
         var sums = new Dictionary<string, (double cpu, double mem, int pid)>();
+        int tabs = 0;
         foreach (var p in Process.GetProcesses())
             using (p)
                 try
                 {
                     if (p.Id is 0 or 4) continue;
+                    if (Browsers.Contains(p.ProcessName)) tabs++;
                     var t = p.TotalProcessorTime;
                     cur[p.Id] = t;
                     double cpu = secs > 0 && _lastCpu.TryGetValue(p.Id, out var old) && t > old ? (t - old).TotalSeconds / secs / Environment.ProcessorCount * 100 : 0;
@@ -166,6 +171,7 @@ sealed class Sensors : IDisposable
                 }
                 catch (InvalidOperationException) { }
                 catch (System.ComponentModel.Win32Exception) { }
+        BrowserParts = tabs;
         _lastCpu = cur; _lastTop = now;
         // Erst nach CPU, bei Gleichstand (fast nichts los) nach Speicher.
         TopMemory = Name(sums.OrderByDescending(x => x.Value.mem));

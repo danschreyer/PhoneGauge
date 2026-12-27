@@ -1,19 +1,31 @@
 package at.a5monitor;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.util.HashMap;
+import java.util.Locale;
 
 /** Zeigt die PC-Werte. Verbunden wird nur, solange die App sichtbar ist; danach ruht alles und braucht keinen Akku. */
 public class MainActivity extends Activity implements Link.Listener {
@@ -24,7 +36,9 @@ public class MainActivity extends Activity implements Link.Listener {
             | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
 
     private WebView web;
-    private boolean pageReady, isOnline;
+    private boolean pageReady, isOnline, ringing;
+    private TextToSpeech voice;
+    private float room = -1, shownLight = -1;
     private volatile Link link;
     private String phone;
 
@@ -48,19 +62,34 @@ public class MainActivity extends Activity implements Link.Listener {
         web.getSettings().setJavaScriptEnabled(true);
         // Die Schriftgröße der Handy-Einstellungen soll das Layout nicht sprengen.
         web.getSettings().setTextZoom(100);
+        // Wecker und Klickgeräusche sollen ohne vorheriges Antippen gehen.
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "A5");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
                 pageReady = true;
                 if (phone != null) js(phone);
+                if (ringing) js("onAlarm()");
             }
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
+        ring(getIntent());
+    }
+
+    /** Der Wecker hat die App geöffnet: Bildschirm an, auch wenn der PC aus ist. */
+    private void ring(Intent i) {
+        if (i == null || !i.getBooleanExtra("alarm", false)) return;
+        i.removeExtra("alarm");
+        ringing = true;
+        getWindow().addFlags(ONLINE);
+        applyLight();
+        js("onAlarm()");
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        ring(i);
         if (saveToken(i) && link != null) { stopLink(); startLink(); }
     }
 
@@ -78,10 +107,12 @@ public class MainActivity extends Activity implements Link.Listener {
         super.onStart();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         startLink();
+        watchLight();
     }
 
     @Override protected void onStop() {
         stopLink();
+        sensors().unregisterListener(light);
         unregisterReceiver(battery);
         super.onStop();
     }
@@ -99,24 +130,79 @@ public class MainActivity extends Activity implements Link.Listener {
 
     @Override public void onBackPressed() { }
 
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { endVoice(); web.destroy(); super.onDestroy(); }
+
+    private static final int BY_ROOM = -2;
+    private int wish() { return getPreferences(MODE_PRIVATE).getInt("bright", -1); }
 
     private float brightness() {
-        int b = getPreferences(MODE_PRIVATE).getInt("bright", -1);
+        int b = wish();
+        if (b == BY_ROOM && room >= 0) return roomLight();
         return b < 1 || b > 100 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : b / 100f;
     }
+
+    /** Das Auge empfindet Licht logarithmisch: dunkles Zimmer 4 %, Schreibtischlampe um 45 %, Tageslicht 100 %. */
+    private float roomLight() { return Math.max(.04f, Math.min(1f, (float) (.04 + .3 * Math.log10(1 + room / 4)))); }
+
+    private SensorManager sensors() { return (SensorManager) getSystemService(SENSOR_SERVICE); }
+
+    private final SensorEventListener light = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            room = room < 0 ? e.values[0] : room + (e.values[0] - room) * .25f;
+            // Kleine Schwankungen auslassen, sonst flackert die Anzeige.
+            if (isOnline && Math.abs(roomLight() - shownLight) > .03f) applyLight();
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) { }
+    };
+
+    private void watchLight() {
+        sensors().unregisterListener(light);
+        room = -1;
+        Sensor s = sensors().getDefaultSensor(Sensor.TYPE_LIGHT);
+        if (wish() == BY_ROOM && s != null) sensors().registerListener(light, s, SensorManager.SENSOR_DELAY_NORMAL);
+    }
+
+    private void applyLight() {
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.screenBrightness = ringing ? 1f : isOnline ? brightness() : 0f;
+        shownLight = roomLight();
+        getWindow().setAttributes(p);
+    }
+
+    private void endRing() {
+        ringing = false;
+        applyLight();
+        if (!isOnline) getWindow().clearFlags(ONLINE);
+    }
+
+    private void speak(final String text) {
+        if (voice != null) voice.shutdown();
+        voice = new TextToSpeech(this, new TextToSpeech.OnInitListener() { @Override public void onInit(int state) {
+            if (voice == null) return;
+            if (state != TextToSpeech.SUCCESS || voice.setLanguage(Locale.GERMAN) < TextToSpeech.LANG_AVAILABLE) { js("onNoVoice()"); endVoice(); return; }
+            voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { runOnUiThread(new Runnable() { @Override public void run() { endVoice(); } }); }
+                @Override public void onError(String id) { onDone(id); }
+            });
+            HashMap<String, String> p = new HashMap<String, String>();
+            p.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "a5");
+            voice.speak(text, TextToSpeech.QUEUE_FLUSH, p);
+        }});
+    }
+
+    /** Die Stimme belegt viel Speicher, deshalb bleibt sie nicht geladen. */
+    private void endVoice() { if (voice != null) { voice.shutdown(); voice = null; } }
 
     private void js(String s) { if (pageReady) web.evaluateJavascript(s, null); }
 
     @Override public void onState(final Link from, final boolean online) {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (from != link) return;
-            WindowManager.LayoutParams p = getWindow().getAttributes();
-            p.screenBrightness = online ? brightness() : 0f;
             isOnline = online;
-            getWindow().setAttributes(p);
+            applyLight();
             // Ohne PC darf der Bildschirm nach der eingestellten Zeit von selbst ausgehen.
-            if (online) getWindow().addFlags(ONLINE); else { getWindow().clearFlags(ONLINE); js("onOffline()"); }
+            if (online) getWindow().addFlags(ONLINE); else { if (!ringing) getWindow().clearFlags(ONLINE); js("onOffline()"); }
         }});
     }
 
@@ -126,6 +212,7 @@ public class MainActivity extends Activity implements Link.Listener {
             if (kind == 'D') js("onData(" + body + ")");
             else if (kind == 'I') js("onArt('" + body + "')");
             else if (kind == 'P') js("onIcon('" + body + "')");
+            else if (kind >= 'A' && kind <= 'Z') js("onLine('" + kind + "'," + body + ")");
         }});
     }
 
@@ -133,14 +220,32 @@ public class MainActivity extends Activity implements Link.Listener {
         @JavascriptInterface public void send(String cmd) { Link l = link; if (l != null) l.send(cmd); }
         @JavascriptInterface public String load() { return getPreferences(MODE_PRIVATE).getString("config", ""); }
         @JavascriptInterface public void save(String json) { getPreferences(MODE_PRIVATE).edit().putString("config", json).apply(); }
-        /** 1 bis 100 Prozent, alles andere: so hell, wie es am Handy eingestellt ist. */
+        /** Zeitpunkt in Millisekunden, 0 löscht den Wecker. Er klingelt auch, wenn der PC aus ist. */
+        @JavascriptInterface public void alarm(String at) {
+            long t = Long.parseLong(at);
+            AlarmManager m = (AlarmManager) getSystemService(ALARM_SERVICE);
+            Intent i = new Intent(MainActivity.this, MainActivity.class).putExtra("alarm", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent p = PendingIntent.getActivity(MainActivity.this, 1, i, PendingIntent.FLAG_UPDATE_CURRENT);
+            if (t > 0) m.setAlarmClock(new AlarmManager.AlarmClockInfo(t, p), p); else m.cancel(p);
+        }
+        @JavascriptInterface public void alarmOff() { runOnUiThread(new Runnable() { @Override public void run() { endRing(); } }); }
+        @JavascriptInterface public void speak(final String text) { runOnUiThread(new Runnable() { @Override public void run() { MainActivity.this.speak(text); } }); }
+        /** Hebt die Lautstärke vom Handy auf mindestens so viele Prozent. */
+        @JavascriptInterface public void loud(int percent) {
+            AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+            int want = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * percent / 100;
+            if (a.getStreamVolume(AudioManager.STREAM_MUSIC) < want) a.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0);
+        }
+        @JavascriptInterface public void warn() {
+            Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(new long[] { 0, 350, 180, 350, 180, 350 }, -1);
+        }
+        /** 1 bis 100 Prozent, -2: nach dem Licht im Zimmer, alles andere: so hell, wie es am Handy eingestellt ist. */
         @JavascriptInterface public void bright(int percent) {
             getPreferences(MODE_PRIVATE).edit().putInt("bright", percent).apply();
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (!isOnline) return;
-                WindowManager.LayoutParams p = getWindow().getAttributes();
-                p.screenBrightness = brightness();
-                getWindow().setAttributes(p);
+                watchLight();
+                applyLight();
             }});
         }
         @JavascriptInterface public void buzz() {

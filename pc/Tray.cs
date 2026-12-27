@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Win32;
 
 namespace A5Monitor;
@@ -12,6 +13,7 @@ sealed class TrayContext : ApplicationContext
     readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     readonly MediaControl _media = new();
     readonly FpsMeter _fps = new();
+    readonly Diary _diary = new(Path.Combine(Program.DataDir, "tagebuch.json"));
     readonly PhoneServer _server;
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
     readonly string _token = LoadToken();
@@ -52,17 +54,56 @@ sealed class TrayContext : ApplicationContext
     async Task Command(string cmd)
     {
         await _one.WaitAsync();
-        try { await Task.Run(() => _media.Do(cmd)); }
+        try { if (!await Task.Run(() => Own(cmd))) await Task.Run(() => _media.Do(cmd)); }
         catch (Exception e) { Log.Write($"Befehl {cmd}: {e}"); }
         finally { _one.Release(); _tick.Set(); }
     }
+
+    static string Backup => Path.Combine(Program.DataDir, "handy-einstellungen.json");
+
+    bool Own(string line)
+    {
+        var c = line.Split(' ');
+        switch (c[0])
+        {
+            case "hist": _server.Reply('H', _diary.Json(DateTime.Now)); return true;
+            case "kill" or "close": Say(Extras.End(c[1], c[0] == "kill")); return true;
+            case "backup":
+                try { using var j = JsonDocument.Parse(Convert.FromBase64String(c[1])); File.WriteAllText(Backup, JsonSerializer.Serialize(j.RootElement)); Say("Einstellungen sind am PC gesichert."); }
+                catch (Exception e) when (e is FormatException or JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say("Das Sichern hat nicht geklappt."); }
+                return true;
+            case "restore":
+                try { if (File.Exists(Backup)) { using var j = JsonDocument.Parse(File.ReadAllText(Backup)); _server.Reply('R', JsonSerializer.Serialize(j.RootElement)); } else Say("Am PC liegt noch keine Sicherung."); }
+                catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say("Die Sicherung ist nicht lesbar."); }
+                return true;
+        }
+        return false;
+    }
+    void Say(string text) => _server.Reply('T', JsonSerializer.Serialize(text));
+
+    // Prozessor und Grafikkarte sind gemessen. Dazu kommen rund 30 W für den Rest und der Verlust im Netzteil.
+    static double Watt(Cpu? c, Gpu? g) => Math.Round(((c?.power ?? 0) + (g?.power ?? 0) + 30) / .85);
 
     void MeasureLoop()
     {
         using var s = new Sensors();
         try { s.Open(); } catch (Exception e) { Log.Write("Sensoren: " + e); }
-        Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Top[] top = [], topm = [];
-        long nextSensors = 0, nextDisks = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "";
+        Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Hung[] hung = []; Extra? extra = null; var net = new Extras(); DateTime lastAdd = default; Top[] top = [], topm = [];
+        Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "";
+        void Note()
+        {
+            fps = _fps.Read();
+            if (fps != null) { var a = AppInfo.Get(fps.game, fps.pid); fps = fps with { game = a.Title, k = a.Key }; }
+            // Die Extras dürfen ausfallen, ohne die Anzeige aufzuhalten.
+            try
+            {
+                var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
+                if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
+                _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report);
+            }
+            catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
+        }
         while (!_quit)
         {
             try
@@ -71,18 +112,18 @@ sealed class TrayContext : ApplicationContext
                 if (_server.HasClient || _wantReport)
                 {
                     // Tastendrücke lösen sofort eine neue Anzeige aus, die Sensoren bleiben beim Sekundentakt.
-                    if (now >= nextSensors) { s.Refresh(); cpu = s.ReadCpu(); gpu = s.ReadGpu(); ram = s.ReadRam(); fans = s.ReadFans(); top = s.ReadTop(); topm = s.TopMemory; nextSensors = now + 900; }
+                    if (now >= nextSensors) { s.Refresh(); cpu = s.ReadCpu(); gpu = s.ReadGpu(); ram = s.ReadRam(); fans = s.ReadFans(); top = s.ReadTop(); topm = s.TopMemory; nextSensors = now + 900; Note(); }
                     if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; }
                     var (vol, mute, mix) = _media.ReadSound(); var mic = _media.ReadMics();
                     var media = _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
                     var t = DateTime.Now;
                     int? hz = FpsMeter.MonitorHz();
-                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(hz), _fps.Read(), cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version).Json();
+                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(hz), fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
                     _server.Send(json, _media.Art, _media.ArtVersion, AppInfo.Icons());
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.
                     if (now > nextReport) { nextReport = now + 60_000; File.WriteAllText(Path.Combine(Program.DataDir, "messwerte.txt"), Report()); }
-                    string Report() => s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
+                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
                 }
             }
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }
@@ -130,7 +171,12 @@ sealed class TrayContext : ApplicationContext
         else if (e.Mode == PowerModes.Resume) _asleep = false;
     }
 
-    void OnEnding(object _, SessionEndingEventArgs e) { _asleep = true; ScreenOff(); Quit(); }
+    void OnEnding(object _, SessionEndingEventArgs e)
+    {
+        // Windows wartet hier ein paar Sekunden. Das reicht für die Verabschiedung am Handy.
+        if (_server.HasClient) { _server.Reply('B', "{}"); Thread.Sleep(2300); }
+        _asleep = true; ScreenOff(); Quit();
+    }
 
     void Quit()
     {
@@ -138,7 +184,7 @@ sealed class TrayContext : ApplicationContext
         _quit = true;
         if (!_asleep) { _asleep = true; ScreenOff(); }
         SystemEvents.PowerModeChanged -= OnPower; SystemEvents.SessionEnding -= OnEnding;
-        _media.ReleaseSound();
+        _media.ReleaseSound(); _diary.Close();
         _fps.Dispose(); _server.Dispose(); _icon.Visible = false;
         Log.Write("Beendet");
         ExitThread();

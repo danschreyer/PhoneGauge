@@ -15,7 +15,8 @@
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.0.1</Version>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <Version>2.1.0</Version>
     <Product>PC-Anzeige für das Galaxy A5</Product>
   </PropertyGroup>
   <ItemGroup>

@@ -12,6 +12,9 @@
 Installiert nach `C:\Program Files\A5Monitor`, startet über die Windows-Aufgabe `A5Monitor` bei der Anmeldung.
 Protokoll und Schlüssel liegen in `%LOCALAPPDATA%\A5Monitor`.
 
+## Tagebuch und Extras
+`pc/Diary.cs` sammelt Tage, Spielzeiten und Rekorde in `tagebuch.json`, `pc/Extras.cs` misst Netz und Ping und beendet Programme auf Wunsch vom Handy. Die Handy-Seite entsteht aus den Teilen in `android/ui`. `test/shot.py` und `test/neu.py` bedienen sie in Chrome, `packen.sh` legt eine fertige Version ab.
+
 ## Lautstärke bis 200 %
 Windows erlaubt pro Programm höchstens 100 %. `pc/Mixer.cs` stellt für mehr das Gerät lauter und alle anderen Programme im selben Maß leiser. Der Stand liegt in `lautstaerke.json`, Beenden und Entfernen stellen alles zurück.
 

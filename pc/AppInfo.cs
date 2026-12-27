@@ -34,6 +34,9 @@ sealed record AppInfo(string Key, string Title, string Icon)
         }
     }
 
+    /// <summary>Prozessname zum Kürzel, falls das Programm schon einmal vorkam.</summary>
+    public static (string process, string title)? Find(string key) { lock (Cache) { var x = Cache.FirstOrDefault(c => c.Value.Key == key); return x.Key == null ? null : (x.Key, x.Value.Title); } }
+
     /// <summary>Alle Symbole, die bisher gebraucht wurden.</summary>
     public static (string key, string png)[] Icons() { lock (Cache) return Cache.Values.Select(i => (i.Key, i.Icon)).ToArray(); }
 

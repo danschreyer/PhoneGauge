@@ -2,7 +2,15 @@ using System.Diagnostics; using System.Net.Sockets; using System.Text; using Sys
 namespace A5Monitor;
 static class Program { public static string InstallDir = "x"; public static string DataDir = Directory.CreateTempSubdirectory().FullName;
  static int bad; static void Ok(bool b, string n) { Console.WriteLine((b ? "ok   " : "FEHLER ") + n); if (!b) bad++; }
- static void MixerTest() {
+ static void DiaryTest() {
+  string f = Path.Combine(Path.GetTempPath(), "tagebuch-" + Guid.NewGuid() + ".json"); var d = new Diary(f); var t = new DateTime(2026, 12, 26, 23, 50, 0); var fps = new Fps(60, 58, 40, 2, "Spiel", 1, "AAAA0001");
+  for (int i = 0; i < 1200; i++) { d.Add(t, 1, new Sample(50, 60, 90, 70 + (i == 700 ? 9 : 0), 120, 1000, 10, i % 2 == 0, i is >= 300 and < 1000 ? fps : null)); t = t.AddSeconds(1); }
+  var a = d.Today(new DateTime(2026, 12, 26)); var b = d.Today(new DateTime(2026, 12, 27)); Ok(a.on == 600 && b.on == 600, "Tage trennen sich um Mitternacht"); Ok(a.wh == 20 && a.dn == 600000, "Strom und Daten je Tag"); Ok(a.act == 450, "im Spiel zählt man immer als da " + a.act);
+  var r = d.Report; Ok(r is { n: "Spiel", avg: 60, low: 40, gt: 79 } && Math.Abs(r.mins - 11.7) < .1 && r.stut == 22, "Bericht nach dem Spiel " + r);
+  d.Add(t, 7200, new Sample(1, 1, 1, 1, 100, 0, 0, true, null)); Ok(d.Today(t).on == 600, "Schlaf zählt nicht"); d.Close();
+  var j = JsonDocument.Parse(new Diary(f).Json(t)).RootElement; Ok(j.GetProperty("rec").GetProperty("gt").GetProperty("v").GetDouble() == 79 && j.GetProperty("days").GetProperty("2026-12-27").GetProperty("g").GetProperty("AAAA0001").GetDouble() == 400, "übersteht einen Neustart");
+  File.WriteAllText(f, "kaputt"); Ok(new Diary(f).Today(t).on is > 530 and <= 600, "kaputte Datei: die vorige gilt, höchstens eine Minute fehlt"); }
+static void MixerTest() {
   string f = Path.Combine(DataDir, "mix.json"); var o = new Out("kopfhörer", -12); var o2 = new Out("boxen", -6); IOutput? Find(string id) => id == o.Id ? o : id == o2.Id ? o2 : null;
   var dis = new Snd("DIS", 1f); var spo = new Snd("SPO", .5f); var game = new Snd("GAM", 1f); List<ISound> all = [dis, spo, game];
   bool N(double a, double b, double e = .02) => Math.Abs(a - b) < e;
@@ -61,6 +69,7 @@ static class Program { public static string InstallDir = "x"; public static stri
   await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
   var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
   Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
+  DiaryTest();
   Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
 static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }
 

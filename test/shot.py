@@ -14,7 +14,8 @@ def d(i,**k):
      top=[dict(k=KEY[j],n=n,cpu=c,mem=m) for j,(n,c,m) in enumerate([("FlightGear",24.1,3.8),("Chrome",6.3,2.4),("Claude",2.2,0.9),("Spotify",0.8,0.4),("Discord",0.4,0.2),("Windows-Oberfläche",0.3,0.1)])],
      topm=[dict(k=KEY[j],n=n,cpu=c,mem=m) for j,(n,c,m) in enumerate([("FlightGear",24.1,3.8),("Chrome",6.3,2.4),("Claude",2.2,0.9),("Spotify",0.8,0.4),("Discord",0.4,0.2)])],
      vol=38,mute=False,mic=True,mix=dict(max=200,apps=[dict(k=KEY[0],n="FlightGear",v=80,m=False,on=True,max=200),dict(k=KEY[1],n="Chrome",v=100,m=False,on=False,max=200),dict(k=KEY[4],n="Discord",v=150,m=False,on=True,max=200),dict(k=KEY[3],n="Spotify",v=60,m=True,on=True,max=200),dict(k=KEY[2],n="Ein ganz langer Programmname",v=100,m=False,on=False,max=100),dict(k=KEY[5],n="Systemtöne",v=40,m=False,on=False,max=200)]+[dict(k=f"BBBB000{j}",n=f"Programm {j}",v=70,m=False,on=False,max=130) for j in range(3)]),
-     media=dict(title="Ein ziemlich langer Songtitel zum Testen",artist="Beispielband",playing=True,album="Beispielalbum",pos=71.5,dur=214,seek=True))
+     media=dict(title="Ein ziemlich langer Songtitel zum Testen",artist="Beispielband",playing=True,album="Beispielalbum",pos=71.5,dur=214,seek=True),
+     x=dict(idle=5,dn=42.5,up=3.1,ping=18,w=182,day=dict(on=9000,act=7800,wh=410.5,dn=3.4e9,up=2.1e8),hung=[],tabs=12,rep=None))
     b.update(k);return b
 bad=0
 def ok(c,n,x=""):
@@ -22,9 +23,9 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
-    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)")
+    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
     def touch(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
     def mid(s): r=pg.locator(s).first.bounding_box();assert r,s;return r["x"]+r["width"]/2,r["y"]+r["height"]/2
@@ -79,15 +80,15 @@ with sync_playwright() as p:
     # Einstellungen
     hold("#t1");shot("kachel-halten");tap("[data-tap='set:tile.cpu.style=line']");tap("[data-tap='set:tile.cpu.c=#e8833a']");tap("#pbox .ib");data();hold("#t2");tap("[data-tap='tileto:2:fans']");tap("#pbox .ib");data();pg.wait_for_timeout(1000);shot("umgebaut");ok(vis("#tfans") and vis("#tc1"),"Kacheln umgebaut")
     hold("#key0");tap("[data-tap='keyto:0:mixer']");tap("#pbox .ib");tap("#key0");ok(vis("#apps"),"Taste neu belegt");tap("[data-tap=back]")
-    tap("#gear");shot("einstellungen");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==4,"Seite ausgeblendet")
+    tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(pg.locator("#p8 .btn").count()==12,"Einstellungsseite ganz hinten");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==8,"Seite ausgeblendet")
     pg.evaluate("_t.go(2)");data();pg.wait_for_timeout(500);hold("#p2 .card");tap("[data-tap='hide:c0']");ok(pg.locator("#p2 .r0 .card").count()==3,"Feld ausgeblendet")
     cfg=pg.evaluate("CFGS");pg.evaluate("_t.go(0)")
     # Sonderfälle
     data(shown=None,fps=None,mute=True,mic=False,media=None,mix=None,cpu=dict(load=0,temp=97),gpu=None);pg.evaluate("onPhone(12,45,false)");pg.wait_for_timeout(1200);shot("warnung")
     pg.evaluate("a=>onData(a)",dict(clock="1",date="x",up=5))
-    for n in range(5): pg.evaluate(f"_t.go({n})")
+    for n in range(9): pg.evaluate(f"_t.go({n})")
     pg.evaluate("_t.go(0)")
     for m,c in [(0,True),(1,True),(0,False),(1,False),(1,None)]: data(mute=bool(m),mic=c);print("     ",m,c,pg.inner_text("#key3"),pg.get_attribute("#key3","class"))
     pg.evaluate("onOffline()");ok(vis("#off") or pg.evaluate("document.getElementById('off').style.display")=="block","ohne PC schwarz");data()
-    pg.add_init_script("window.CFGS="+repr(cfg).replace("'{","'{"));pg.reload();data();ok(pg.evaluate("_t.cfg().tile.cpu.style")=="line" and pg.evaluate("_t.cfg().keys[0]")=="mixer","Einstellungen überleben Neustart")
+    pg.add_init_script("window.CFGS="+repr(cfg).replace("'{","'{"));pg.reload();data();pg.wait_for_timeout(3500);ok(pg.evaluate("_t.cfg().tile.cpu.style")=="line" and pg.evaluate("_t.cfg().keys[0]")=="mixer","Einstellungen überleben Neustart")
     ok(not errs,"keine Fehler auf der Seite",errs);print("ALLES OK" if not bad else f"{bad} Fehler");b.close()

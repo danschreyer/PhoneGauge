@@ -2,6 +2,7 @@
 # Baut A5Monitor.apk. Braucht: aapt, dalvik-exchange, zipalign, apksigner, libandroid-23-java, JDK.
 set -euo pipefail
 cd "$(dirname "$0")"
+bash ui/join.sh
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 KEY=${A5_KEYSTORE:-signing.keystore}
 rm -rf build && mkdir -p build/classes
