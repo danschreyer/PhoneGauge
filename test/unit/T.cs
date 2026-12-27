@@ -2,7 +2,20 @@ using System.Diagnostics; using System.Net.Sockets; using System.Text; using Sys
 namespace A5Monitor;
 static class Program { public static string InstallDir = "x"; public static string DataDir = Directory.CreateTempSubdirectory().FullName;
  static int bad; static void Ok(bool b, string n) { Console.WriteLine((b ? "ok   " : "FEHLER ") + n); if (!b) bad++; }
- static void DiaryTest() {
+ static void KeyTest() {
+  Ok(KeyNames.Parse("ctrl+shift+s") is [0xA2, 0xA0, 0x53] && KeyNames.Parse("win+print") is [0x5B, 0x2C] && KeyNames.Parse("alt+f10") is [0xA4, 0x79] && KeyNames.Parse("win+alt+g") is [0x5B, 0xA4, 0x47], "Tastenkürzel");
+  Ok(KeyNames.Parse("ctrl+quatsch") == null && KeyNames.Parse("") == null && KeyNames.Parse("a+b+c+d+e+f") == null, "unbekannte Tasten abgelehnt");
+  var ui = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../../android/ui/musik.js")); var c = System.Text.RegularExpressions.Regex.Matches(ui, "'(?:keys )?((?:ctrl|alt|win)\\+[a-z0-9+]+|f11)'").Select(x => x.Groups[1].Value).ToArray(); Ok(c.Length >= 15 && c.All(x => KeyNames.Parse(x) != null), "alle Kürzel vom Handy gehen am PC " + c.Length); }
+ static async Task LyricsTest() {
+  var l = Lyrics.Parse("[ar:X]\n[00:12.50]Eins\n[01:02.5][00:20.00] Zwei\nohne Zeit\n[02:00]"); Ok(l.Length == 4 && l[0] is { t: 12.5, s: "Eins" } && l[1] is { t: 20, s: "Zwei" } && l[2].t == 62.5 && l[3].s == "", "Songtext mit Zeiten");
+  Ok(Lyrics.Clean("Lied (feat. Wer) - Remastered 2011") == "Lied" && Lyrics.Clean("Rock - Paper") == "Rock - Paper", "Titel säubern");
+  var h = new Fake(); var y = new Lyrics(h); var r = await y.Get("Lied & Co - 2011 Remaster", "Ä", "Alb", 200.4);
+  Ok(r is { state: "ok", sync: true } && r.lines[0].s == "passt" && h.Urls[0].Contains("track_name=Lied%20%26%20Co") && h.Urls[0].EndsWith("&duration=200") && h.Urls[1].EndsWith("track_name=Lied%20%26%20Co&artist_name=%C3%84"), "Suche nimmt die passende Länge " + string.Join(" ", h.Urls));
+  await y.Get("Lied & Co - 2011 Remaster", "Ä", "Alb", 200.4); Ok(h.Urls.Count == 2, "gemerkt"); h.Down = true; Ok((await y.Get("a", "b", "", null)).state == "offline", "ohne Netz"); h.Down = false; h.Empty = true; Ok((await y.Get("a", "b", "", null)).state == "none", "kein Text");
+  var p = new AutoPause(); string s = ""; foreach (var (m, v) in new[] { (true, false), (true, true), (true, true), (false, true), (false, true), (false, false), (false, false), (true, false), (true, false) }) s += p.Tick(m, v) switch { true => "+", false => "-", _ => "." }; Ok(s == ".-....+..", "Pause beim Video und danach weiter " + s);
+  p = new AutoPause(); s = ""; foreach (var (m, v) in new[] { (true, false), (true, true), (false, true), (true, true), (true, true), (true, false), (true, false), (false, false), (false, false), (false, false) }) s += p.Tick(m, v) switch { true => "+", false => "-", _ => "." }; Ok(s == ".-........", "selbst gestartete Musik bleibt an " + s);
+  p = new AutoPause(); Ok(p.Tick(false, true) == null && p.Tick(false, false) == null && p.Tick(false, false) == null, "startet nie von allein"); }
+static void DiaryTest() {
   string f = Path.Combine(Path.GetTempPath(), "tagebuch-" + Guid.NewGuid() + ".json"); var d = new Diary(f); var t = new DateTime(2026, 12, 26, 23, 50, 0); var fps = new Fps(60, 58, 40, 2, "Spiel", 1, "AAAA0001");
   for (int i = 0; i < 1200; i++) { d.Add(t, 1, new Sample(50, 60, 90, 70 + (i == 700 ? 9 : 0), 120, 1000, 10, i % 2 == 0, i is >= 300 and < 1000 ? fps : null)); t = t.AddSeconds(1); }
   var a = d.Today(new DateTime(2026, 12, 26)); var b = d.Today(new DateTime(2026, 12, 27)); Ok(a.on == 600 && b.on == 600, "Tage trennen sich um Mitternacht"); Ok(a.wh == 20 && a.dn == 600000, "Strom und Daten je Tag"); Ok(a.act == 450, "im Spiel zählt man immer als da " + a.act);
@@ -69,7 +82,7 @@ static void MixerTest() {
   await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
   var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
   Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
-  DiaryTest();
+  DiaryTest(); KeyTest(); await LyricsTest();
   Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
 static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }
 
@@ -83,3 +96,6 @@ class Out(string id, float db) : IOutput {
  public double LoudestEar(List<ISound> all) => Math.Pow(10, _db / 20) * all.Max(s => s.Vol); }
 class Snd(string key, float v) : ISound {
  float _v = v; public string Out = "a"; public float Loudest = v; public bool Main { get; set; } = true; public string Key => key; public string Instance => key + "1"; public float Vol { get => _v; set { _v = value; Loudest = Math.Max(Loudest, value); } } }
+
+class Fake : HttpMessageHandler { public List<string> Urls = []; public bool Down, Empty; protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage q, CancellationToken c) { if (Down) throw new HttpRequestException("weg"); Urls.Add(q.RequestUri!.AbsoluteUri);
+ bool get = q.RequestUri.AbsolutePath == "/api/get"; return Task.FromResult(new HttpResponseMessage(get ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.OK) { Content = new StringContent(get || Empty ? "[]" : """[{"duration":240,"syncedLyrics":"[00:01.00]falsch"},{"duration":201.0,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]passt"}]""") }); } }

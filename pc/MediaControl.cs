@@ -15,6 +15,25 @@ sealed class MediaControl
     public string Art { get; private set; } = "";
     public int ArtVersion { get; private set; }
 
+    static readonly string PauseFile = Path.Combine(Program.DataDir, "pause-bei-videos.txt");
+    bool _pause = File.Exists(PauseFile);
+    readonly AutoPause _auto = new();
+    public bool PauseForVideos
+    {
+        get => _pause;
+        set { if (_pause == value) return; _pause = value; try { if (value) File.WriteAllText(PauseFile, "an"); else File.Delete(PauseFile); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write("Pause bei Videos: " + e.Message); } }
+    }
+
+    async Task WatchVideos()
+    {
+        if (!_pause || _mgr == null) return;
+        static bool On(GlobalSystemMediaTransportControlsSession s) => s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        var all = _mgr.GetSessions(); var music = all.FirstOrDefault(IsSpotify);
+        if (music == null) return;
+        if (_auto.Tick(On(music), all.Any(s => !IsSpotify(s) && On(s))) is { } play) { if (play) await music.TryPlayAsync(); else await music.TryPauseAsync(); }
+    }
+    static bool IsSpotify(GlobalSystemMediaTransportControlsSession s) => s.SourceAppUserModelId.Contains("spotify", StringComparison.OrdinalIgnoreCase);
+
     async Task<GlobalSystemMediaTransportControlsSession?> Session()
     {
         _mgr ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -25,7 +44,7 @@ sealed class MediaControl
     {
         try
         {
-            var s = await Session();
+            var s = await Session(); await WatchVideos();
             if (s == null) { SetArt("", ""); return null; }
             var p = await s.TryGetMediaPropertiesAsync();
             if (string.IsNullOrEmpty(p?.Title)) { SetArt("", ""); return null; }

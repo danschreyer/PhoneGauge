@@ -23,7 +23,7 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
     pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     # Einstellungen
     hold("#t1");shot("kachel-halten");tap("[data-tap='set:tile.cpu.style=line']");tap("[data-tap='set:tile.cpu.c=#e8833a']");tap("#pbox .ib");data();hold("#t2");tap("[data-tap='tileto:2:fans']");tap("#pbox .ib");data();pg.wait_for_timeout(1000);shot("umgebaut");ok(vis("#tfans") and vis("#tc1"),"Kacheln umgebaut")
     hold("#key0");tap("[data-tap='keyto:0:mixer']");tap("#pbox .ib");tap("#key0");ok(vis("#apps"),"Taste neu belegt");tap("[data-tap=back]")
-    tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(pg.locator("#p8 .btn").count()==12,"Einstellungsseite ganz hinten");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==8,"Seite ausgeblendet")
+    tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(pg.locator("#p8 .btn").count()==15,"Einstellungsseite ganz hinten");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==8,"Seite ausgeblendet")
     pg.evaluate("_t.go(2)");data();pg.wait_for_timeout(500);hold("#p2 .card");tap("[data-tap='hide:c0']");ok(pg.locator("#p2 .r0 .card").count()==3,"Feld ausgeblendet")
     cfg=pg.evaluate("CFGS");pg.evaluate("_t.go(0)")
     # Sonderfälle

@@ -15,6 +15,10 @@ sealed class TrayContext : ApplicationContext
     readonly FpsMeter _fps = new();
     readonly Diary _diary = new(Path.Combine(Program.DataDir, "tagebuch.json"));
     readonly PhoneServer _server;
+    readonly LiveSound _live;
+    readonly SoundDesk _desk = new();
+    readonly Lyrics _lyrics = new();
+    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds"];
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
     readonly string _token = LoadToken();
     volatile bool _asleep, _paused, _quit, _wantReport;
@@ -23,6 +27,7 @@ sealed class TrayContext : ApplicationContext
     public TrayContext()
     {
         _server = new PhoneServer(_token, cmd => _ = Command(cmd));
+        _live = new LiveSound((k, j) => _server.Reply(k, j));
         var menu = new ContextMenuStrip();
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); };
         menu.Items.AddRange([_status, new ToolStripSeparator(), _pause,
@@ -53,10 +58,25 @@ sealed class TrayContext : ApplicationContext
     // Der Reihe nach, sonst überholen sich die Befehle beim schnellen Schieben eines Reglers.
     async Task Command(string cmd)
     {
+        // Was ins Internet geht oder lange dauert, soll keine Lautstärke aufhalten.
+        if (Slow.Contains(cmd.Split(' ')[0])) { try { await Task.Run(() => More(cmd)); } catch (Exception e) { Failed(cmd, e); } return; }
         await _one.WaitAsync();
-        try { if (!await Task.Run(() => Own(cmd))) await Task.Run(() => _media.Do(cmd)); }
-        catch (Exception e) { Log.Write($"Befehl {cmd}: {e}"); }
+        try { if (!await Task.Run(() => Own(cmd)) && !await Task.Run(() => More(cmd))) await Task.Run(() => _media.Do(cmd)); }
+        catch (Exception e) { Failed(cmd, e); }
         finally { _one.Release(); _tick.Set(); }
+    }
+
+    /// <summary>Ein Fehlschlag soll am Handy zu sehen sein, sonst wartet dort eine leere Liste ewig.</summary>
+    void Failed(string cmd, Exception e)
+    {
+        Log.Write($"Befehl {cmd}: {e}");
+        switch (cmd.Split(' ')[0])
+        {
+            case "viz" or "autopause" or "appicon" or "lyrics": return;
+            case "apps": _server.Reply('A', "[]"); break;
+            case "sounds": _server.Reply('G', "[]"); break;
+        }
+        Say("Das hat nicht geklappt.");
     }
 
     static string Backup => Path.Combine(Program.DataDir, "handy-einstellungen.json");
@@ -79,6 +99,38 @@ sealed class TrayContext : ApplicationContext
         }
         return false;
     }
+
+    /// <summary>Geräte, Soundboard, Songtext und die Tastenseite.</summary>
+    async Task<bool> More(string line)
+    {
+        var c = line.Split(' '); string a = c.Length > 1 ? c[1] : ""; int n = int.TryParse(c[^1], out int x) ? x : 0;
+        switch (c[0])
+        {
+            case "viz": _live.Want(n); return true;
+            case "autopause": _media.PauseForVideos = n == 1; return true;
+            case "devices": SendDevices(); return true;
+            case "outdev": _desk.UseOutput(a); SendDevices(); return true;
+            case "outnext": Say(_desk.NextOutput()); SendDevices(); return true;
+            case "micdev": _desk.UseMic(a); SendDevices(); return true;
+            case "micvol": _desk.MicVolume(a, n); return true;
+            case "board": _desk.Board(n == 1); SendDevices(); return true;
+            case "soundvol": _desk.BoardVolume(n); return true;
+            case "sounds": _server.Reply('G', JsonSerializer.Serialize(SoundDesk.Clips())); return true;
+            case "sound": if (_desk.Play(a) is { } bad) Say(bad); return true;
+            case "soundstop": _desk.Silence(); return true;
+            case "soundfolder": SoundDesk.OpenFolder(); return true;
+            case "cable": Say("Der Treiber wird geladen …"); Say(await _desk.InstallCable()); return true;
+            case "lyrics": if (_lastMedia is { } m) _server.Reply('Y', JsonSerializer.Serialize(await _lyrics.Get(m.title, m.artist, m.album, m.dur))); return true;
+            case "apps": _server.Reply('A', JsonSerializer.Serialize(Deck.Apps())); return true;
+            case "appicon": if (Deck.Icon(a) is { Length: > 0 } png) _server.Reply('P', a + " " + png); return true;
+            case "run": if (Deck.Run(a) is { } gone) Say(gone); return true;
+            case "keys": if (!Deck.Press(a)) Say("Dieses Tastenkürzel kenne ich nicht."); return true;
+        }
+        return false;
+    }
+    void SendDevices() => _server.Reply('O', JsonSerializer.Serialize(_desk.Devices()));
+    volatile Media? _lastMedia;
+
     void Say(string text) => _server.Reply('T', JsonSerializer.Serialize(text));
 
     // Prozessor und Grafikkarte sind gemessen. Dazu kommen rund 30 W für den Rest und der Verlust im Netzteil.
@@ -89,7 +141,7 @@ sealed class TrayContext : ApplicationContext
         using var s = new Sensors();
         try { s.Open(); } catch (Exception e) { Log.Write("Sensoren: " + e); }
         Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Hung[] hung = []; Extra? extra = null; var net = new Extras(); DateTime lastAdd = default; Top[] top = [], topm = [];
-        Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "";
+        Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "", lastDesk = "";
         void Note()
         {
             fps = _fps.Read();
@@ -100,7 +152,7 @@ sealed class TrayContext : ApplicationContext
                 var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
                 if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
                 _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
-                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report);
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front());
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }
@@ -116,6 +168,7 @@ sealed class TrayContext : ApplicationContext
                     if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; }
                     var (vol, mute, mix) = _media.ReadSound(); var mic = _media.ReadMics();
                     var media = _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
+                    _lastMedia = media;
                     var t = DateTime.Now;
                     int? hz = FpsMeter.MonitorHz();
                     string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(hz), fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
@@ -127,6 +180,7 @@ sealed class TrayContext : ApplicationContext
                 }
             }
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }
+            try { _desk.Watch(); } catch (Exception e) { if (e.Message != lastDesk) Log.Write("Tongeräte: " + e.Message); lastDesk = e.Message; }
             _tick.WaitOne(1000);
         }
     }
@@ -184,7 +238,7 @@ sealed class TrayContext : ApplicationContext
         _quit = true;
         if (!_asleep) { _asleep = true; ScreenOff(); }
         SystemEvents.PowerModeChanged -= OnPower; SystemEvents.SessionEnding -= OnEnding;
-        _media.ReleaseSound(); _diary.Close();
+        _desk.Dispose(); _media.ReleaseSound(); _diary.Close();
         _fps.Dispose(); _server.Dispose(); _icon.Visible = false;
         Log.Write("Beendet");
         ExitThread();

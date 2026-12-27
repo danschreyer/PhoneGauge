@@ -79,7 +79,8 @@ svg{display:block}
 .ic.has{background-color:transparent}
 .meter{height:1rem;border-radius:.5rem;background:var(--line);overflow:hidden}.meter b{display:block;height:100%;background:var(--ink2);border-radius:.5rem}
 /* Große Ansicht */
-#sheet{position:absolute;left:-1rem;top:-1rem;right:-1rem;bottom:-1rem;background:var(--bg);padding:1rem;display:none;flex-direction:column;z-index:5;opacity:0;transform:scale(.8);transition:transform .3s cubic-bezier(.2,.9,.25,1),opacity .2s}
+/* 3rem Überstand: Das Bild wandert gegen Einbrennen, dabei darf keine Kante frei werden. */
+#sheet{position:absolute;left:-4rem;top:-4rem;right:-4rem;bottom:-4rem;background:var(--bg);padding:4rem;display:none;flex-direction:column;z-index:5;opacity:0;transform:scale(.8);transition:transform .3s cubic-bezier(.2,.9,.25,1),opacity .2s}
 #sheet.in{opacity:1;transform:none}
 .head{display:flex;align-items:center;height:5rem;flex:none}
 .ib{width:5rem;height:5rem;border-radius:1.4rem;display:flex;align-items:center;justify-content:center;background:var(--up);margin:0 .5rem;flex:none;transition:transform .12s}
@@ -118,7 +119,7 @@ svg{display:block}
 .app .mu{flex:none;width:4.6rem;height:4.6rem;margin-left:1rem;display:flex;align-items:center;justify-content:center;border-radius:1.2rem;background:var(--up)}.app .mu svg{width:2.7rem;height:2.7rem;fill:var(--ink)}.app .mu.x{background:var(--crit)}
 .app.all{background:var(--up);margin-bottom:.5rem}
 /* Einstellungen */
-#pop{position:absolute;left:-1rem;top:-1rem;right:-1rem;bottom:-1rem;background:rgba(0,0,0,.72);z-index:7;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+#pop{position:absolute;left:-4rem;top:-4rem;right:-4rem;bottom:-4rem;background:rgba(0,0,0,.72);z-index:7;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
 #pop.in{opacity:1}
 #pbox{width:78rem;max-height:52rem;background:var(--pop);border-radius:2.4rem;padding:1.4rem 2.2rem 1.8rem;transform:translateY(3rem) scale(.96);transition:transform .3s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column}
 #pop.in #pbox{transform:none}
