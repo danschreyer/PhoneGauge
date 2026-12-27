@@ -56,6 +56,8 @@ sealed class Phone(string adb)
         return (code == 0 && text.Contains("Success"), text);
     }
 
+    public const string AllowMic = "pm grant " + App + " android.permission.RECORD_AUDIO";
+
     /// <summary>Einmalige Einstellungen, damit der Bildschirm ohne PC ausgeht und kein Sperrbildschirm stört.</summary>
     public void Prepare()
     {
@@ -64,6 +66,7 @@ sealed class Phone(string adb)
             "settings put global stay_on_while_plugged_in 0",
             "locksettings set-disabled true",
             "dumpsys deviceidle whitelist +" + App,
+            AllowMic,
             // Welcher Browser die Anzeige zeichnet, hilft beim Nachstellen von Darstellungsfehlern.
             "dumpsys webviewupdate | grep -i current" })
         {

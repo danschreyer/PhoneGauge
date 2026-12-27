@@ -12,7 +12,7 @@ sealed class Sensors : IDisposable
     readonly Computer _pc = new();
     readonly Dictionary<Identifier, long> _nextUpdate = new();
     readonly HashSet<string> _failed = new();
-    Dictionary<int, TimeSpan> _lastCpu = new();
+    Dictionary<int, long> _lastCpu = new();
     long _lastTop;
     Nvml? _nv;
     Top[] _top = [];
@@ -34,7 +34,8 @@ sealed class Sensors : IDisposable
     public void Dispose() { _nv?.Dispose(); try { _pc.Close(); } catch (Exception e) { Log.Write("Sensoren schließen: " + e.Message); } }
 
     // Festplatten selten fragen, damit sie nicht dauernd aufwachen.
-    static int Interval(HardwareType t) => t switch { HardwareType.Storage => 60_000, HardwareType.Memory => 5_000, _ => 0 };
+    // Grafikkarte und Mainboard sind teuer abzufragen. Bei NVIDIA kommen die schnellen Werte ohnehin über NVML.
+    int Interval(HardwareType t) => t switch { HardwareType.Storage => 60_000, HardwareType.Memory => 5_000, HardwareType.Motherboard => 1_900, HardwareType.GpuNvidia when _nv != null => 2_900, HardwareType.GpuIntel or HardwareType.GpuAmd when _nv != null => int.MaxValue, _ => 0 };
 
     void Update(IHardware h)
     {
@@ -60,7 +61,15 @@ sealed class Sensors : IDisposable
     // 0 Grad heißt bei Temperaturen: Fühler antwortet nicht.
     static double? Temp(double? t) => t is > 0 and < 150 ? t : null;
 
-    public void Refresh() { foreach (var h in _pc.Hardware.ToArray()) Update(h); }
+    long _memoryUntil = Environment.TickCount64 + 40_000;
+    public void Refresh()
+    {
+        foreach (var h in _pc.Hardware.ToArray()) Update(h);
+        // Die meisten Riegel haben keinen Fühler. Danach zu suchen kostet jedes Mal Zeit am Bus vom Mainboard.
+        if (_memoryUntil == 0 || Environment.TickCount64 < _memoryUntil) return;
+        _memoryUntil = 0;
+        if (!_pc.Hardware.Where(x => x.HardwareType == HardwareType.Memory).SelectMany(All).Any(x => x.SensorType == SensorType.Temperature && Temp(Num(x.Value)) != null)) _pc.IsMemoryEnabled = false;
+    }
 
     public Cpu? ReadCpu()
     {
@@ -154,23 +163,18 @@ sealed class Sensors : IDisposable
         long now = Stopwatch.GetTimestamp();
         double secs = _lastTop == 0 ? 0 : Stopwatch.GetElapsedTime(_lastTop, now).TotalSeconds;
         if (secs is > 0 and < 3) return _top;
-        var cur = new Dictionary<int, TimeSpan>();
+        var cur = new Dictionary<int, long>();
         var sums = new Dictionary<string, (double cpu, double mem, int pid)>();
         int tabs = 0;
-        foreach (var p in Process.GetProcesses())
-            using (p)
-                try
-                {
-                    if (p.Id is 0 or 4) continue;
-                    if (Browsers.Contains(p.ProcessName)) tabs++;
-                    var t = p.TotalProcessorTime;
-                    cur[p.Id] = t;
-                    double cpu = secs > 0 && _lastCpu.TryGetValue(p.Id, out var old) && t > old ? (t - old).TotalSeconds / secs / Environment.ProcessorCount * 100 : 0;
-                    var s = sums.GetValueOrDefault(p.ProcessName);
-                    sums[p.ProcessName] = (s.cpu + cpu, s.mem + p.PrivateMemorySize64 / 1073741824d, p.Id);
-                }
-                catch (InvalidOperationException) { }
-                catch (System.ComponentModel.Win32Exception) { }
+        foreach (var p in Tasks.All())
+        {
+            if (p.Pid is 0 or 4) continue;
+            if (Browsers.Contains(p.Name)) tabs++;
+            cur[p.Pid] = p.Cpu;
+            double cpu = secs > 0 && _lastCpu.TryGetValue(p.Pid, out long old) && p.Cpu > old ? (p.Cpu - old) / 1e7 / secs / Environment.ProcessorCount * 100 : 0;
+            var s = sums.GetValueOrDefault(p.Name);
+            sums[p.Name] = (s.cpu + cpu, s.mem + p.Memory / 1073741824d, p.Pid);
+        }
         BrowserParts = tabs;
         _lastCpu = cur; _lastTop = now;
         // Erst nach CPU, bei Gleichstand (fast nichts los) nach Speicher.

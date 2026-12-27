@@ -46,8 +46,11 @@ with sync_playwright() as p:
     def grell(sel): js("s=>{GRELL.textContent=s?s.split(',').map(x=>x+'{background:#f0f!important;color:#f0f!important;fill:#f0f!important;stroke:#f0f!important;opacity:1!important}').join(''):''}",sel);wait(60)
     HOME="#track *,#track,#bar,#bar *,#dots i,#glow i,#fire,#view"
     def dicht(name,sel):
-        js("window.STARR=1");wait(40);a=snap();grell(sel);b=snap();grell("");c=snap();box=ImageChops.difference(a,b).getbbox()
-        if box and ImageChops.difference(a,c).getbbox(): a=c;grell(sel);b=snap();grell("");box=ImageChops.difference(a,b).getbbox()
+        js("window.STARR=1");wait(40);box=None
+        # Uhr und Liedzeit laufen weiter. Erst ein Unterschied, der jedes Mal kommt, ist echt.
+        for _ in range(5):
+            a=snap();grell(sel);b=snap();grell("");box=ImageChops.difference(a,b).getbbox()
+            if not box: break
         js("weiter()")
         if box: b.save(f"{o}/durch-{re.sub('[^a-z0-9]','-',name.lower())}.png")
         ok(not box,"dicht: "+name,box)

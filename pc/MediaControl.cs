@@ -116,6 +116,15 @@ sealed class MediaControl
         catch (Exception) { return null; }
     }
 
+    // Die Kennung der Sitzung enthält die Prozessnummer und ändert sich nie.
+    readonly Dictionary<string, string> _names = [];
+    string ProcessOf(string session, int pid)
+    {
+        if (_names.TryGetValue(session, out var hit)) return hit;
+        if (_names.Count > 300) _names.Clear();
+        using var p = Process.GetProcessById(pid); return _names[session] = p.ProcessName;
+    }
+
     /// <summary>Gibt das Standardgerät und alle Programme mit Ton weiter, auch die auf anderen Geräten.</summary>
     T? Sounds<T>(Func<Output?, List<Sound>, T> f)
     {
@@ -137,7 +146,7 @@ sealed class MediaControl
                             var s = all[i]; sessions.Add(s);
                             if (s.State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateExpired) continue;
                             string name = "#system"; int pid = (int)s.GetProcessID;
-                            if (!s.IsSystemSoundsSession) { if (pid == 0) continue; using var p = Process.GetProcessById(pid); name = p.ProcessName; }
+                            if (!s.IsSystemSoundsSession) { if (pid == 0) continue; name = ProcessOf(s.GetSessionInstanceIdentifier, pid); }
                             list.Add(new Sound(s, AppInfo.Get(name, name == "#system" ? 0 : pid), d.ID == o?.Id));
                         }
                         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException) { } // gerade beendet
@@ -149,8 +158,33 @@ sealed class MediaControl
         }
     }
 
-    public (int? vol, bool mute, Mix? mix) ReadSound() => Sounds<(int?, bool, Mix?)>((o, all) =>
+    // Alle Programme mit Ton durchzugehen ist teuer. Zwischendurch reicht die Gesamtlautstärke.
+    Mix? _mix; string _mixDev = ""; long _nextMix, _nextMics; bool? _mics;
+    /// <summary>Beim nächsten Lesen alles neu holen, weil gerade etwas verstellt wurde.</summary>
+    public void Changed() { _nextMix = 0; _nextMics = 0; }
+
+    /// <param name="busy">Die Tonzentrale ist offen, also jedes Mal alles lesen.</param>
+    public (int? vol, bool mute, Mix? mix) ReadSound(bool busy)
     {
+        if (!busy && _mix != null && Environment.TickCount64 < Volatile.Read(ref _nextMix))
+            lock (_mixer)
+                try
+                {
+                    using var en = new MMDeviceEnumerator();
+                    if (en.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+                    {
+                        using var d = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                        if (d.ID == _mixDev) { var o = new Output(d); return ((int)Math.Round(_mixer.Master(o) * 100), o.Mute, _mix); }
+                    }
+                }
+                catch (System.Runtime.InteropServices.COMException) { }
+        Volatile.Write(ref _nextMix, Environment.TickCount64 + 2_900);
+        var all = ReadAll(); _mix = all.mix; return all;
+    }
+
+    (int? vol, bool mute, Mix? mix) ReadAll() => Sounds<(int?, bool, Mix?)>((o, all) =>
+    {
+        _mixDev = o?.Id ?? "";
         _mixer.Sync(o, all);
         int max = o == null ? 100 : (int)Math.Floor(_mixer.Limit(o) * 100 + .5);
         var apps = all.GroupBy(s => s.Key).Select(g =>
@@ -185,7 +219,12 @@ sealed class MediaControl
     }
     bool _micFailed;
 
-    public bool? ReadMics() => Mics(m => { _mute.Watch(m); return MuteLogic.Open(m); });
+    public bool? ReadMics()
+    {
+        if (Environment.TickCount64 < Volatile.Read(ref _nextMics)) return _mics;
+        Volatile.Write(ref _nextMics, Environment.TickCount64 + 2_900);
+        return _mics = Mics(m => { _mute.Watch(m); return MuteLogic.Open(m); });
+    }
 
     void ToggleMute() => Mics(m =>
     {

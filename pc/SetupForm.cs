@@ -202,6 +202,7 @@ sealed class SetupForm : Form
             StopRunning();
             foreach (var f in AdbFiles.Concat(["PresentMon.exe", "A5Monitor.apk"])) File.Delete(Path.Combine(Program.InstallDir, f));
             new MediaControl().ReleaseSound();
+            try { SoundDesk.OldName(); } catch (Exception e) { Log.Write("Mikrofon umbenennen: " + e.Message); }
             Directory.Delete(Program.DataDir, true);
         });
         // Dieses Programm liegt selbst im Ordner und kann sich erst nach dem Schließen löschen.

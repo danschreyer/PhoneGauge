@@ -8,23 +8,30 @@ namespace A5Monitor;
 sealed class Extras
 {
     long _in = -1, _out, _at, _pingAt; volatile int _ping = -2;
-    double? _dn, _up;
+    double? _dn, _up; NetworkInterface[] _nets = []; long _nextNets;
 
     /// <summary>Byte seit dem letzten Aufruf. Danach stehen in Down und Up die Mbit je Sekunde.</summary>
     public (long down, long up) Net()
     {
         long i = 0, o = 0, now = Stopwatch.GetTimestamp();
-        NetworkInterface[] all;
+        NetworkInterface[] all = _nets;
         // Ohne Auskunft vom Netz bleiben die Felder leer, der Rest läuft weiter.
-        try { all = NetworkInterface.GetAllNetworkInterfaces(); } catch (NetworkInformationException) { _dn = _up = null; _in = -1; return (0, 0); }
+        try
+        {
+            // Nur Anschlüsse mit Weg ins Netz, sonst zählen virtuelle Karten doppelt. Welche das sind, ändert sich selten.
+            if (Environment.TickCount64 >= _nextNets)
+            {
+                _nextNets = Environment.TickCount64 + 15_000;
+                all = _nets = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel) && n.GetIPProperties().GatewayAddresses.Count > 0).ToArray();
+            }
+        }
+        catch (NetworkInformationException) { _dn = _up = null; _in = -1; _nextNets = 0; return (0, 0); }
         foreach (var n in all)
             try
             {
-                // Nur Anschlüsse mit Weg ins Netz, sonst zählen virtuelle Karten doppelt.
-                if (n.OperationalStatus != OperationalStatus.Up || n.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel || n.GetIPProperties().GatewayAddresses.Count == 0) continue;
                 var s = n.GetIPStatistics(); i += s.BytesReceived; o += s.BytesSent;
             }
-            catch (NetworkInformationException) { }
+            catch (NetworkInformationException) { _nextNets = 0; }
         double secs = _in < 0 ? 0 : Stopwatch.GetElapsedTime(_at, now).TotalSeconds;
         // Wechselt der Anschluss, springen die Zähler. So ein Sprung ist kein Verkehr.
         var d = secs > 0 && i >= _in && o >= _out && (i - _in) / secs < 1.25e9 ? (i - _in, o - _out) : (0L, 0L);

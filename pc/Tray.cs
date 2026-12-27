@@ -16,7 +16,8 @@ sealed class TrayContext : ApplicationContext
     readonly Diary _diary = new(Path.Combine(Program.DataDir, "tagebuch.json"));
     readonly PhoneServer _server;
     readonly LiveSound _live;
-    readonly SoundDesk _desk = new();
+    readonly PhoneMic _phoneMic = new();
+    readonly SoundDesk _desk;
     readonly Lyrics _lyrics = new();
     readonly Toasts _toasts;
     readonly Home _home = new(Path.Combine(Program.DataDir, "homeassistant.json"));
@@ -30,11 +31,16 @@ sealed class TrayContext : ApplicationContext
     public TrayContext()
     {
         _server = new PhoneServer(_token, cmd => _ = Command(cmd));
+        _phoneMic.Connected = () => _server.HasClient; _phoneMic.Ask = on => _server.Reply('U', on ? "1" : "0"); _server.OnAudio = _phoneMic.Feed;
+        _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
         _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = _toasts.NewPhone;
         var menu = new ContextMenuStrip();
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); };
-        menu.Items.AddRange([_status, new ToolStripSeparator(), _pause,
+        var mics = new ToolStripMenuItem("Mikrofon"); mics.DropDownItems.Add("…");
+        // Die Liste entsteht erst beim Aufklappen, dann stimmt sie immer.
+        mics.DropDownOpening += (_, _) => FillMics(mics);
+        menu.Items.AddRange([_status, new ToolStripSeparator(), _pause, mics,
             new ToolStripMenuItem("Lampen verbinden …", null, (_, _) => Lamps()),
             new ToolStripMenuItem("Messwerte als Datei speichern", null, (_, _) => _wantReport = true),
             new ToolStripMenuItem("Protokoll öffnen", null, (_, _) => Process.Start("explorer.exe", Log.File)),
@@ -58,6 +64,31 @@ sealed class TrayContext : ApplicationContext
         t.SetApartmentState(ApartmentState.STA); t.Start();
     }
 
+    void FillMics(ToolStripMenuItem menu)
+    {
+        menu.DropDownItems.Clear(); Dev[] all;
+        try { all = _desk.Mics(); } catch (Exception e) { Log.Write("Mikrofone: " + e.Message); all = []; }
+        foreach (var d in all)
+            menu.DropDownItems.Add(new ToolStripMenuItem(d.n, null, (_, _) => Task.Run(() =>
+            {
+                try { if (_desk.UseMic(d.k) is { } no) _icon.ShowBalloonTip(5000, "PC-Anzeige", no, ToolTipIcon.Info); SendDevices(); }
+                catch (Exception e) { Log.Write("Mikrofon wählen: " + e.Message); }
+            })) { Checked = d.on });
+        if (all.Length == 0) menu.DropDownItems.Add(new ToolStripMenuItem("Keins gefunden") { Enabled = false });
+        if (!all.Any(d => d.k == PhoneMic.Key)) menu.DropDownItems.Add(new ToolStripMenuItem("Galaxy A5 (nicht verbunden)") { Enabled = false });
+    }
+
+    long _granted;
+    /// <summary>Android fragt sonst am Handy nach. Über das Kabel lässt sich das Mikrofon ohne Tippen erlauben.</summary>
+    void AllowPhoneMic()
+    {
+        if (Environment.TickCount64 - _granted < 10_000 && _granted != 0) return;
+        _granted = Environment.TickCount64;
+        if (_phone.Serial == null && _phone.Find() != PhoneState.Ready) return;
+        var (code, text) = _phone.Shell(Phone.AllowMic); Log.Write($"Handy: Mikrofon erlauben -> {code} {text}");
+        if (code != 0) Say("Das Handy lässt sein Mikrofon nicht freigeben."); else if (_desk.PhoneRunning) _phoneMic.Ask(true);
+    }
+
     static string LoadToken()
     {
         string f = Path.Combine(Program.DataDir, "schluessel.txt");
@@ -76,7 +107,7 @@ sealed class TrayContext : ApplicationContext
         await _one.WaitAsync();
         try { if (!await Task.Run(() => Own(cmd)) && !await Task.Run(() => More(cmd))) await Task.Run(() => _media.Do(cmd)); }
         catch (Exception e) { Failed(cmd, e); }
-        finally { _one.Release(); _tick.Set(); }
+        finally { _one.Release(); if (!cmd.StartsWith("viz", StringComparison.Ordinal)) { _media.Changed(); _tick.Set(); } }
     }
 
     /// <summary>Ein Fehlschlag soll am Handy zu sehen sein, sonst wartet dort eine leere Liste ewig.</summary>
@@ -124,7 +155,9 @@ sealed class TrayContext : ApplicationContext
             case "devices": SendDevices(); return true;
             case "outdev": _desk.UseOutput(a); SendDevices(); return true;
             case "outnext": Say(_desk.NextOutput()); SendDevices(); return true;
-            case "micdev": _desk.UseMic(a); SendDevices(); return true;
+            case "micdev": if (_desk.UseMic(a) is { } nope) Say(nope); SendDevices(); return true;
+            case "selfhear": _desk.HearSelf(n == 1); _tick.Set(); return true;
+            case "micfail": AllowPhoneMic(); return true;
             case "micvol": _desk.MicVolume(a, n); return true;
             case "board": _desk.Board(n == 1); SendDevices(); return true;
             case "voice": if (_desk.UseVoice(n) is { } no) Say(no); _tick.Set(); return true;
@@ -160,7 +193,7 @@ sealed class TrayContext : ApplicationContext
 
     void MeasureLoop()
     {
-        using var s = new Sensors();
+        Cost.Thread("werte"); using var s = new Sensors();
         try { s.Open(); } catch (Exception e) { Log.Write("Sensoren: " + e); }
         Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Hung[] hung = []; Accu[] bat = []; Extra? extra = null; var net = new Extras(); DateTime lastAdd = default; Top[] top = [], topm = [];
         Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "", lastDesk = "", lastBat = "";
@@ -174,7 +207,7 @@ sealed class TrayContext : ApplicationContext
                 var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
                 if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
                 _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
-                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat, _desk.VoiceKind, _desk.Heard);
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat, _desk.VoiceKind, _desk.Heard, _desk.Self);
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }
@@ -186,23 +219,23 @@ sealed class TrayContext : ApplicationContext
                 if (_server.HasClient || _wantReport)
                 {
                     // Tastendrücke lösen sofort eine neue Anzeige aus, die Sensoren bleiben beim Sekundentakt.
-                    if (now >= nextSensors) { s.Refresh(); cpu = s.ReadCpu(); gpu = s.ReadGpu(); ram = s.ReadRam(); fans = s.ReadFans(); top = s.ReadTop(); topm = s.TopMemory; nextSensors = now + 900; Note(); }
+                    if (now >= nextSensors) { Cost.Of("Sensoren", () => { s.Refresh(); cpu = s.ReadCpu(); gpu = s.ReadGpu(); ram = s.ReadRam(); fans = s.ReadFans(); return 0; }); top = Cost.Of("Prozessliste", s.ReadTop); topm = s.TopMemory; nextSensors = now + 900; Cost.Of("Netz und Tagebuch", () => { Note(); return 0; }); }
                     if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; try { bat = Battery.Read(); } catch (Exception e) { if (e.Message != lastBat) Log.Write("Akkus: " + e.Message); lastBat = e.Message; } }
-                    var (vol, mute, mix) = _media.ReadSound(); var mic = _media.ReadMics();
-                    var media = _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
+                    var (vol, mute, mix) = Cost.Of("Lautstärken", () => _media.ReadSound(_live.Open)); var mic = Cost.Of("Mikrofone", _media.ReadMics);
+                    var media = Cost.Of("Musik", () => _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult());
                     _lastMedia = media;
                     var t = DateTime.Now;
-                    int? hz = FpsMeter.MonitorHz();
-                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(), fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
+                    var (hz, shown) = Cost.Of("Bilder", () => (FpsMeter.MonitorHz(), _fps.ReadShown()));
+                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, shown, fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
                     _server.Send(json, _media.Art, _media.ArtVersion, AppInfo.Icons());
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.
                     if (now > nextReport) { nextReport = now + 60_000; File.WriteAllText(Path.Combine(Program.DataDir, "messwerte.txt"), Report()); }
-                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + "Benachrichtigungen: " + _toasts.State + Environment.NewLine + "Mikrofon: " + _desk.Describe() + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
+                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + Cost.Describe() + Environment.NewLine + "Benachrichtigungen: " + _toasts.State + Environment.NewLine + "Mikrofon: " + _desk.Describe() + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
                 }
             }
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }
-            try { _desk.Watch(); } catch (Exception e) { if (e.Message != lastDesk) Log.Write("Tongeräte: " + e.Message); lastDesk = e.Message; }
+            try { Cost.Of("Tongeräte", () => { _desk.Watch(); return 0; }); } catch (Exception e) { if (e.Message != lastDesk) Log.Write("Tongeräte: " + e.Message); lastDesk = e.Message; }
             _toasts.Watch();
             _tick.WaitOne(1000);
         }

@@ -21,11 +21,11 @@ sealed class Toasts(Action<char, string> reply)
     /// <summary>Ein neu verbundenes Handy hat noch keine Symbole.</summary>
     public void NewPhone() { lock (_icons) _icons.Clear(); }
 
-    /// <summary>Wird jede Sekunde gerufen und fragt alle zwei Sekunden nach. Das Ereignis von Windows gibt es nur für Apps aus dem Store.</summary>
+    /// <summary>Wird jede Sekunde gerufen und fragt alle drei Sekunden nach. Das Ereignis von Windows gibt es nur für Apps aus dem Store.</summary>
     public void Watch()
     {
         if (!_on || Environment.TickCount64 < _next) return;
-        _next = Environment.TickCount64 + 2000; _ = Task.Run(() => Poll(false));
+        _next = Environment.TickCount64 + 3000; _ = Task.Run(() => Poll(false));
     }
 
     public Task SendAll() => Poll(true);

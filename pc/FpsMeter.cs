@@ -220,6 +220,7 @@ sealed class FpsMeter : IDisposable
                     { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
                 p.ErrorDataReceived += (_, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) Log.Write("FPS-Messung: " + e.Data); };
                 p.BeginErrorReadLine();
+                Cost.Thread("fps");
                 while (p.StandardOutput.ReadLine() is { } line) _stats.Line(line, Now);
                 p.WaitForExit(2000);
             }
@@ -246,14 +247,24 @@ sealed class FpsMeter : IDisposable
         return _stats.ReadShown(pid, FastestHz(), Now);
     }
 
+    // Die Einstellungen der Monitore ändern sich fast nie, die Abfrage geht aber bis zum Grafiktreiber.
+    static int? _fastest, _here; static long _nextFastest, _nextHere;
     static int? FastestHz()
     {
+        if (Environment.TickCount64 < _nextFastest) return _fastest;
+        _nextFastest = Environment.TickCount64 + 10_000;
         int best = 0;
         for (int i = 1; i <= 8; i++) { var dm = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() }; if (EnumDisplaySettings($@"\\.\DISPLAY{i}", -1, ref dm)) best = Math.Max(best, dm.dmDisplayFrequency); }
-        return best > 1 ? best : null;
+        return _fastest = best > 1 ? best : null;
     }
 
     public static int? MonitorHz()
+    {
+        if (Environment.TickCount64 < _nextHere) return _here;
+        _nextHere = Environment.TickCount64 + 4_000; return _here = ReadHz();
+    }
+
+    static int? ReadHz()
     {
         var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
         if (!GetMonitorInfo(MonitorFromWindow(GetForegroundWindow(), 1), ref mi)) return null;

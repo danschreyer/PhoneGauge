@@ -77,11 +77,13 @@ static class Deck
     }
 
     /// <summary>Das Programm, das gerade vorne ist. Der Desktop zählt nicht.</summary>
+    static int _frontPid; static App? _front;
     public static App? Front()
     {
         GetWindowThreadProcessId(GetForegroundWindow(), out int pid);
         if (pid == 0) return null;
-        try { using var p = Process.GetProcessById(pid); if (p.ProcessName is "explorer" or "Idle" or "LockApp" or "SearchHost" or "StartMenuExperienceHost") return null; var a = AppInfo.Get(p.ProcessName, pid); return new App(a.Key, a.Title); }
+        if (pid == _frontPid) return _front;
+        try { using var p = Process.GetProcessById(pid); if (p.ProcessName is "explorer" or "Idle" or "LockApp" or "SearchHost" or "StartMenuExperienceHost") _front = null; else { var a = AppInfo.Get(p.ProcessName, pid); _front = new App(a.Key, a.Title); } _frontPid = pid; return _front; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; }
     }
 

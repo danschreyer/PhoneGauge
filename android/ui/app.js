@@ -13,7 +13,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',art:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:''},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
+ look:{theme:'schwarz',art:1,move:1,pulse:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -284,8 +284,8 @@ function music(at){var ids='';open({k:'music',html:function(){return headBar('Mu
  draw:function(d){var m=d.media;txt($('mt'),m?esc(m.title):'Keine Musik');txt($('ma'),m?esc(m.artist+(m.album&&m.album!==m.title?' · '+m.album:'')):'Mit Start öffnet sich Spotify');txt($('mplay'),svg(m&&m.playing?'pause':'play'));
   var ok=m&&has(m.dur);$('mseek').style.visibility=$('mtm').style.visibility=ok?'':'hidden';$('mseek').style.pointerEvents=ok&&m.seek?'':'none';if(ok){SL.seek.max=m.dur;txt($('md'),mmss(m.dur));seekTick()}
   if(drag!=='vol'){sync('vol');label('vol',SL.vol.get())}txt($('mu-vol'),svg(d.mute?'mute':'vol'));$('mu-vol').className='mu'+(d.mute?' x':'');
-  var a=(d.mix&&d.mix.apps)||[],k=a.map(function(x){return x.k+(ICON[x.k]?1:0)}).join();if(k!==ids&&!drag){ids=k;$('apps').innerHTML=a.map(appRow).join('')||'<div class="hint" style="padding:2rem">Gerade gibt kein Programm Ton aus. Sobald eines loslegt, steht es hier.</div>'}
-  a.forEach(function(x){var id='app:'+x.k,r=$('ar-'+x.k);if(!r)return;r.className='app'+(x.on?'':' quiet')+(r._down?' down':'');if(drag!==id){sync(id);label(id,sl(id).get())}txt(r.lastChild,svg(x.m?'mute':'vol'));r.lastChild.className='mu'+(x.m?' x':'')})}},at)}
+  var a=(d.mix&&d.mix.apps)||[],k=a.map(function(x){return x.k+(ICON[x.k]?1:0)}).join();if(k!==ids&&!drag){ids=k;rankNew(a);$('apps').innerHTML=rank(a).map(appRow).join('')||'<div class="hint" style="padding:2rem">Gerade gibt kein Programm Ton aus. Sobald eines loslegt, steht es hier.</div>'}
+  a.forEach(function(x){var id='app:'+x.k,r=$('ar-'+x.k);if(!r)return;r.className='app'+(x.on?'':' quiet')+(r._down?' down':'');if(drag!==id){sync(id);label(id,sl(id).get())}txt(r.lastChild,svg(x.m?'mute':'vol'));r.lastChild.className='mu'+(x.m?' x':'')});reRank(a)}},at)}
 function seekTick(){if(!$('mp'))return;if(drag!=='seek'){sync('seek');txt($('mp'),mmss(mpos()))}}
 setInterval(function(){if(sheet&&sheet.k==='music'&&!offline)seekTick()},250);
 
@@ -367,7 +367,7 @@ setInterval(function(){if(offline||tc)return;idle++;if(CFG.home&&idle>CFG.home&&
 window.onArt=function(b){art=b?'background-image:url(data:image/jpeg;base64,'+b+')':'';[$('song').querySelector('.cover'),$('mc')].forEach(function(c){if(!c)return;c.className='cover'+(b?' art':'');c.style.backgroundImage=b?'url(data:image/jpeg;base64,'+b+')':''});artGlow(b)};
 window.onIcon=function(s){var i=s.indexOf(' ');ICON[s.slice(0,i)]=s.slice(i+1)};
 window.onPhone=function(p,t,ch){PH={p:p,t:t};var e=$('phone'),hot=t>=43;e.className=hot||(p<=15&&!ch)?'alarm':'';txt(e,(hot?'▲ Handy zu heiß ':'Handy ')+p+' %, '+Math.round(t)+' °C')};
-window.onOffline=function(){offline=true;greeted=false;mhi=false;offAt=Date.now();$('off').style.display='block';if(sheet)close();closepop();if(full&&full!=='ring')hideFull();if(page)go(0)};
+window.onOffline=function(){offline=true;$('mchip').style.display='none';greeted=false;mhi=false;offAt=Date.now();$('off').style.display='block';if(sheet)close();closepop();if(full&&full!=='ring')hideFull();if(page)go(0)};
 var step=0,PX=[[0,0],[.5,.3],[.9,0],[.5,-.4],[0,-.7],[-.5,-.4],[-.9,0],[-.5,.4]];
 setInterval(function(){step=(step+1)%PX.length;$('shift').style.transform='translate('+PX[step][0]+'rem,'+PX[step][1]+'rem)'},120000);
 window._t={go:go,run:run,cfg:function(){return CFG},M:M,back:function(s){T0-=s*1000},V:function(){return V},live:function(){return{calm:calmV}}};

@@ -40,6 +40,7 @@ public class MainActivity extends Activity implements Link.Listener {
     private TextToSpeech voice;
     private float room = -1, shownLight = -1;
     private volatile Link link;
+    private Mic mic;
     private String phone;
 
     private final BroadcastReceiver battery = new BroadcastReceiver() {
@@ -119,7 +120,15 @@ public class MainActivity extends Activity implements Link.Listener {
 
     private void startLink() { link = new Link("127.0.0.1", 47800, token(), this); link.start(); }
 
-    private void stopLink() { Link l = link; link = null; if (l != null) l.close(); }
+    /** Das Handy als Mikrofon vom PC. Der PC schaltet es nur ein, solange dort ein Programm zuhört. */
+    private void mic(boolean on) {
+        if (mic != null) { mic.close(); mic = null; }
+        if (!on) return;
+        mic = new Mic("127.0.0.1", 47800, token(), new Runnable() { @Override public void run() { Link l = link; if (l != null) l.send("micfail"); } });
+        mic.start();
+    }
+
+    private void stopLink() { mic(false); Link l = link; link = null; if (l != null) l.close(); }
 
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
@@ -200,6 +209,7 @@ public class MainActivity extends Activity implements Link.Listener {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (from != link) return;
             isOnline = online;
+            if (!online) mic(false);
             applyLight();
             // Ohne PC darf der Bildschirm nach der eingestellten Zeit von selbst ausgehen.
             if (online) getWindow().addFlags(ONLINE); else { if (!ringing) getWindow().clearFlags(ONLINE); js("onOffline()"); }
@@ -209,6 +219,7 @@ public class MainActivity extends Activity implements Link.Listener {
     @Override public void onLine(final Link from, final char kind, final String body) {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (from != link) return;
+            if (kind == 'U') mic(body.trim().equals("1"));
             if (kind == 'D') js("onData(" + body + ")");
             else if (kind == 'I') js("onArt('" + body + "')");
             else if (kind == 'P') js("onIcon('" + body + "')");

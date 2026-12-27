@@ -21,7 +21,7 @@ record Mix(int max, AppVol[] apps);
 /// <summary>Programm, dessen Fenster nicht mehr reagiert.</summary>
 record Hung(string k, string n);
 /// <summary>idle: Sekunden ohne Eingabe, dn und up: Mbit/s, w: geschätzte Watt, tabs: Prozesse der Browser.</summary>
-record Extra(int idle, double? dn, double? up, int? ping, double w, DayNow day, Hung[] hung, int tabs, GameReport? rep, App? fg = null, Accu[]? bat = null, int voice = 0, bool heard = false);
+record Extra(int idle, double? dn, double? up, int? ping, double w, DayNow day, Hung[] hung, int tabs, GameReport? rep, App? fg = null, Accu[]? bat = null, int voice = 0, bool heard = false, bool self = false);
 record Snapshot(string clock, string date, long up, int? hz, Shown? shown, Fps? fps, Cpu? cpu, Gpu? gpu, Ram? ram, Fan[] fans, Disk[] disks, Top[] top, Top[] topm,
     int? vol, bool mute, bool? mic, Mix? mix, Media? media, string ver, Extra? x = null)
 {
