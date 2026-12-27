@@ -6,6 +6,17 @@ static class Program { public static string InstallDir = "x"; public static stri
   Ok(KeyNames.Parse("ctrl+shift+s") is [0xA2, 0xA0, 0x53] && KeyNames.Parse("win+print") is [0x5B, 0x2C] && KeyNames.Parse("alt+f10") is [0xA4, 0x79] && KeyNames.Parse("win+alt+g") is [0x5B, 0xA4, 0x47], "Tastenkürzel");
   Ok(KeyNames.Parse("ctrl+quatsch") == null && KeyNames.Parse("") == null && KeyNames.Parse("a+b+c+d+e+f") == null, "unbekannte Tasten abgelehnt");
   var ui = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "../../../../../android/ui/musik.js")); var c = System.Text.RegularExpressions.Regex.Matches(ui, "'(?:keys )?((?:ctrl|alt|win)\\+[a-z0-9+]+|f11)'").Select(x => x.Groups[1].Value).ToArray(); Ok(c.Length >= 15 && c.All(x => KeyNames.Parse(x) != null), "alle Kürzel vom Handy gehen am PC " + c.Length); }
+ static async Task LampTest() {
+  Ok(Home.Clean("homeassistant.local") == "http://homeassistant.local:8123" && Home.Clean("http://10.0.0.5:8124/lovelace") == "http://10.0.0.5:8124" && Home.Clean("https://x.ui.nabu.casa/") == "https://x.ui.nabu.casa" && Home.Clean("ftp://x") == null && Home.Clean("http://a:b@x") == null && Home.Clean(" ") == null, "Adressen");
+  Home.Lock = b => b.Reverse().ToArray(); Home.Unlock = Home.Lock; string f = Path.Combine(Path.GetTempPath(), "ha-" + Guid.NewGuid()); var w = new FakeHome(); var h = new Home(f, w);
+  Ok(!h.Ready && (await h.List()) is { set: false }, "noch nicht eingerichtet"); Ok((await h.Connect("ha", "falsch"))!.Contains("Schlüssel") && !File.Exists(f), "falscher Schlüssel wird nicht gemerkt"); w.Down = true; Ok((await h.Connect("ha", "geheim"))!.Contains("erreichbar"), "nicht erreichbar"); w.Down = false;
+  Ok(await h.Connect("ha", "geheim") == null && h.Ready && !File.ReadAllText(f).Contains("geheim"), "verbunden, Schlüssel nicht lesbar abgelegt"); h = new Home(f, w); var l = (await h.List()).l;
+  Ok(l.Length == 4 && l[0] is { n: "Decke", on: true, v: 50, dim: true, t: 2700, tmin: 2202, tmax: 6535, col: false } && l[1] is { n: "Flur", on: false, v: null, dim: false, gone: true } && l[2] is { n: "Strip", c: "0A84FF", col: true } && l[3] is { n: "kaffee", plug: true }, "Lampen gelesen " + JsonSerializer.Serialize(l));
+  async Task Is(string cmd, string want) { w.Posts.Clear(); var r = await h.Do(cmd.Split(' ')); Ok(r == null && w.Posts.SequenceEqual([want]), cmd + " -> " + string.Join(" | ", w.Posts)); }
+  await Is($"lamp {l[0].k} 0", "light/turn_off {\"entity_id\":\"light.decke\"}"); await Is($"lamp {l[3].k} 2", "switch/toggle {\"entity_id\":\"switch.kaffee\"}"); await Is($"lampdim {l[0].k} 0", "light/turn_on {\"entity_id\":\"light.decke\",\"brightness_pct\":1}");
+  await Is($"lampct {l[0].k} 4000", "light/turn_on {\"entity_id\":\"light.decke\",\"color_temp_kelvin\":4000}"); await Is($"lampcol {l[2].k} FF3B30", "light/turn_on {\"entity_id\":\"light.strip\",\"rgb_color\":[255,59,48]}"); await Is("lampsoff", "light/turn_off {\"entity_id\":\"all\"}");
+  Ok((await h.Do(["lamp", "00000000", "1"]))!.Contains("nicht mehr"), "unbekannte Lampe"); h.Forget(); Ok(!h.Ready && !File.Exists(f), "getrennt");
+  Ok(Battery.Clean("WH-1000XM4 Hands-Free AG") == "WH-1000XM4" && Battery.Clean("MX Master 3") == "MX Master 3" && Battery.Clean("Buds Stereo") == "Buds", "Gerätenamen"); }
  static async Task LyricsTest() {
   var l = Lyrics.Parse("[ar:X]\n[00:12.50]Eins\n[01:02.5][00:20.00] Zwei\nohne Zeit\n[02:00]"); Ok(l.Length == 4 && l[0] is { t: 12.5, s: "Eins" } && l[1] is { t: 20, s: "Zwei" } && l[2].t == 62.5 && l[3].s == "", "Songtext mit Zeiten");
   Ok(Lyrics.Clean("Lied (feat. Wer) - Remastered 2011") == "Lied" && Lyrics.Clean("Rock - Paper") == "Rock - Paper", "Titel säubern");
@@ -82,8 +93,9 @@ static void MixerTest() {
   await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
   var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
   Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
-  DiaryTest(); KeyTest(); await LyricsTest();
+  DiaryTest(); KeyTest(); await LyricsTest(); await LampTest();
   Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
+static class AppInfo { public static string KeyOf(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.ToLowerInvariant())))[..8]; }
 static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }
 
 class FakeMic(string id) : IMic { public string Id => id; public bool Muted { get; set; } }
@@ -99,3 +111,7 @@ class Snd(string key, float v) : ISound {
 
 class Fake : HttpMessageHandler { public List<string> Urls = []; public bool Down, Empty; protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage q, CancellationToken c) { if (Down) throw new HttpRequestException("weg"); Urls.Add(q.RequestUri!.AbsoluteUri);
  bool get = q.RequestUri.AbsolutePath == "/api/get"; return Task.FromResult(new HttpResponseMessage(get ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.OK) { Content = new StringContent(get || Empty ? "[]" : """[{"duration":240,"syncedLyrics":"[00:01.00]falsch"},{"duration":201.0,"instrumental":false,"plainLyrics":"x","syncedLyrics":"[00:01.00]passt"}]""") }); } }
+
+class FakeHome : HttpMessageHandler { public List<string> Posts = []; public bool Down; protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage q, CancellationToken c) { if (Down) throw new HttpRequestException("weg"); if (q.Headers.Authorization?.ToString() != "Bearer geheim") return new(System.Net.HttpStatusCode.Unauthorized);
+ string p = q.RequestUri!.AbsolutePath; if (q.Method == HttpMethod.Post) { Posts.Add(p["/api/services/".Length..] + " " + await q.Content!.ReadAsStringAsync(c)); return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("[]") }; }
+ return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("""[{"entity_id":"sun.sun","state":"above","attributes":{}},{"entity_id":"light.strip","state":"on","attributes":{"friendly_name":"Strip","supported_color_modes":["hs"],"brightness":255,"rgb_color":[10,132,255]}},{"entity_id":"light.decke","state":"on","attributes":{"friendly_name":"Decke","supported_color_modes":["color_temp"],"brightness":128,"color_temp_kelvin":2700,"min_color_temp_kelvin":2202,"max_color_temp_kelvin":6535}},{"entity_id":"switch.kaffee","state":"off","attributes":{}},{"entity_id":"light.flur","state":"unavailable","attributes":{"friendly_name":"Flur","supported_color_modes":["onoff"],"brightness":null}}]""") }; } }

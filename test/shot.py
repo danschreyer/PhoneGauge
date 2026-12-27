@@ -80,7 +80,7 @@ with sync_playwright() as p:
     # Einstellungen
     hold("#t1");shot("kachel-halten");tap("[data-tap='set:tile.cpu.style=line']");tap("[data-tap='set:tile.cpu.c=#e8833a']");tap("#pbox .ib");data();hold("#t2");tap("[data-tap='tileto:2:fans']");tap("#pbox .ib");data();pg.wait_for_timeout(1000);shot("umgebaut");ok(vis("#tfans") and vis("#tc1"),"Kacheln umgebaut")
     hold("#key0");tap("[data-tap='keyto:0:mixer']");tap("#pbox .ib");tap("#key0");ok(vis("#apps"),"Taste neu belegt");tap("[data-tap=back]")
-    tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(pg.locator("#p8 .btn").count()==15,"Einstellungsseite ganz hinten");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==8,"Seite ausgeblendet")
+    tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(pg.locator("#p8 .btn").count()==18,"Einstellungsseite ganz hinten");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(pg.locator("#dots i").count()==8,"Seite ausgeblendet")
     pg.evaluate("_t.go(2)");data();pg.wait_for_timeout(500);hold("#p2 .card");tap("[data-tap='hide:c0']");ok(pg.locator("#p2 .r0 .card").count()==3,"Feld ausgeblendet")
     cfg=pg.evaluate("CFGS");pg.evaluate("_t.go(0)")
     # Sonderfälle

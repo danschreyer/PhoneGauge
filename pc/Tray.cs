@@ -18,7 +18,10 @@ sealed class TrayContext : ApplicationContext
     readonly LiveSound _live;
     readonly SoundDesk _desk = new();
     readonly Lyrics _lyrics = new();
-    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds"];
+    readonly Toasts _toasts;
+    readonly Home _home = new(Path.Combine(Program.DataDir, "homeassistant.json"));
+    volatile LampForm? _lampForm;
+    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol"];
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
     readonly string _token = LoadToken();
     volatile bool _asleep, _paused, _quit, _wantReport;
@@ -28,9 +31,11 @@ sealed class TrayContext : ApplicationContext
     {
         _server = new PhoneServer(_token, cmd => _ = Command(cmd));
         _live = new LiveSound((k, j) => _server.Reply(k, j));
+        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = _toasts.NewPhone;
         var menu = new ContextMenuStrip();
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); };
         menu.Items.AddRange([_status, new ToolStripSeparator(), _pause,
+            new ToolStripMenuItem("Lampen verbinden …", null, (_, _) => Lamps()),
             new ToolStripMenuItem("Messwerte als Datei speichern", null, (_, _) => _wantReport = true),
             new ToolStripMenuItem("Protokoll öffnen", null, (_, _) => Process.Start("explorer.exe", Log.File)),
             new ToolStripMenuItem("Entfernen …", null, (_, _) => { Process.Start(Environment.ProcessPath!, "--uninstall"); }),
@@ -43,6 +48,14 @@ sealed class TrayContext : ApplicationContext
         _fps.Start(Path.Combine(Program.InstallDir, "PresentMon.exe"));
         new Thread(MeasureLoop) { IsBackground = true, Name = "werte" }.Start();
         new Thread(PhoneLoop) { IsBackground = true, Name = "handy" }.Start();
+    }
+
+    /// <summary>Das Fenster läuft in einem eigenen Faden, damit es nie auf die Anzeige wartet und umgekehrt.</summary>
+    void Lamps()
+    {
+        if (_lampForm is { IsDisposed: false, IsHandleCreated: true } open) { open.BeginInvoke(() => { open.WindowState = FormWindowState.Normal; open.Activate(); }); return; }
+        var t = new Thread(() => { using var f = new LampForm(_home); _lampForm = f; Application.Run(f); }) { IsBackground = true, Name = "lampen" };
+        t.SetApartmentState(ApartmentState.STA); t.Start();
     }
 
     static string LoadToken()
@@ -72,7 +85,7 @@ sealed class TrayContext : ApplicationContext
         Log.Write($"Befehl {cmd}: {e}");
         switch (cmd.Split(' ')[0])
         {
-            case "viz" or "autopause" or "appicon" or "lyrics": return;
+            case "viz" or "autopause" or "appicon" or "lyrics" or "notify": return;
             case "apps": _server.Reply('A', "[]"); break;
             case "sounds": _server.Reply('G', "[]"); break;
         }
@@ -120,6 +133,12 @@ sealed class TrayContext : ApplicationContext
             case "soundstop": _desk.Silence(); return true;
             case "soundfolder": SoundDesk.OpenFolder(); return true;
             case "cable": Say("Der Treiber wird geladen …"); Say(await _desk.InstallCable()); return true;
+            case "notify": _toasts.Want(n == 1); return true;
+            case "toasts": await _toasts.SendAll(); return true;
+            case "toastclose": await _toasts.Remove(uint.TryParse(a, out uint id) ? id : 0); await _toasts.SendAll(); return true;
+            case "lampsetup": Lamps(); Say("Am PC ist jetzt ein Fenster dafür offen."); return true;
+            case "lamps": _server.Reply('K', JsonSerializer.Serialize(await _home.List())); return true;
+            case "lamp" or "lampdim" or "lampct" or "lampcol" or "lampsoff": if (await _home.Do(c) is { } dark) Say(dark); return true;
             case "lyrics": if (_lastMedia is { } m) _server.Reply('Y', JsonSerializer.Serialize(await _lyrics.Get(m.title, m.artist, m.album, m.dur))); return true;
             case "apps": _server.Reply('A', JsonSerializer.Serialize(Deck.Apps())); return true;
             case "appicon": if (Deck.Icon(a) is { Length: > 0 } png) _server.Reply('P', a + " " + png); return true;
@@ -140,8 +159,8 @@ sealed class TrayContext : ApplicationContext
     {
         using var s = new Sensors();
         try { s.Open(); } catch (Exception e) { Log.Write("Sensoren: " + e); }
-        Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Hung[] hung = []; Extra? extra = null; var net = new Extras(); DateTime lastAdd = default; Top[] top = [], topm = [];
-        Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "", lastDesk = "";
+        Cpu? cpu = null; Gpu? gpu = null; Ram? ram = null; Fan[] fans = []; Disk[] disks = []; Hung[] hung = []; Accu[] bat = []; Extra? extra = null; var net = new Extras(); DateTime lastAdd = default; Top[] top = [], topm = [];
+        Fps? fps = null; long nextSensors = 0, nextDisks = 0, nextHung = 0, started = Environment.TickCount64; long nextReport = started + 15_000; string lastError = "", lastExtra = "", lastDesk = "", lastBat = "";
         void Note()
         {
             fps = _fps.Read();
@@ -152,7 +171,7 @@ sealed class TrayContext : ApplicationContext
                 var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
                 if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
                 _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
-                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front());
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat);
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }
@@ -165,7 +184,7 @@ sealed class TrayContext : ApplicationContext
                 {
                     // Tastendrücke lösen sofort eine neue Anzeige aus, die Sensoren bleiben beim Sekundentakt.
                     if (now >= nextSensors) { s.Refresh(); cpu = s.ReadCpu(); gpu = s.ReadGpu(); ram = s.ReadRam(); fans = s.ReadFans(); top = s.ReadTop(); topm = s.TopMemory; nextSensors = now + 900; Note(); }
-                    if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; }
+                    if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; try { bat = Battery.Read(); } catch (Exception e) { if (e.Message != lastBat) Log.Write("Akkus: " + e.Message); lastBat = e.Message; } }
                     var (vol, mute, mix) = _media.ReadSound(); var mic = _media.ReadMics();
                     var media = _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
                     _lastMedia = media;
@@ -176,11 +195,12 @@ sealed class TrayContext : ApplicationContext
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.
                     if (now > nextReport) { nextReport = now + 60_000; File.WriteAllText(Path.Combine(Program.DataDir, "messwerte.txt"), Report()); }
-                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
+                    string Report() => $"Eigener Verbrauch: {Environment.WorkingSet / 1048576} MB, {Environment.CpuUsage.TotalTime.TotalSeconds / Math.Max(1, (now - started) / 1000d) / Environment.ProcessorCount * 100:0.00} % CPU" + Environment.NewLine + "Benachrichtigungen: " + _toasts.State + Environment.NewLine + s.Report() + Environment.NewLine + _fps.Describe() + Environment.NewLine + json;
                 }
             }
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }
             try { _desk.Watch(); } catch (Exception e) { if (e.Message != lastDesk) Log.Write("Tongeräte: " + e.Message); lastDesk = e.Message; }
+            _toasts.Watch();
             _tick.WaitOne(1000);
         }
     }

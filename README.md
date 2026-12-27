@@ -18,6 +18,9 @@ Protokoll und Schlüssel liegen in `%LOCALAPPDATA%\A5Monitor`.
 ## Musik, Soundboard und Tasten
 `pc/Sound.cs` misst Balken und Pegel (nur solange das Handy danach fragt), schaltet Geräte um und spielt das Soundboard aus `Dokumente\PC-Anzeige Geräusche`. Damit Freunde mithören, lädt es auf Wunsch den Treiber VB-CABLE (Donationware, https://vb-audio.com/Cable/) beim Hersteller, prüft die Unterschrift und öffnet dessen Einrichtung. `pc/Lyrics.cs` holt Songtexte von lrclib.net, `pc/Deck.cs` und `pc/KeyNames.cs` starten Programme und drücken Tastenkürzel. Am Handy steckt das alles in `android/ui/musik.js`, geprüft mit `test/musik.py`.
 
+## Nachrichten, Lampen, Akkus
+`pc/Toasts.cs` reicht Windows-Benachrichtigungen ans Handy weiter, ihr Inhalt steht nie im Protokoll. `pc/Home.cs` steuert Lampen über die REST-Schnittstelle von Home Assistant; Adresse und Schlüssel gibt man im Fenster aus `pc/LampForm.cs` ein, der Schlüssel liegt mit dem Windows-Konto verschlüsselt in `homeassistant.json`. `pc/Battery.cs` liest den Akkustand von Bluetooth-Geräten. Am Handy: `android/ui/mehr.js`, geprüft mit `test/mehr.py`.
+
 ## Lautstärke bis 200 %
 Windows erlaubt pro Programm höchstens 100 %. `pc/Mixer.cs` stellt für mehr das Gerät lauter und alle anderen Programme im selben Maß leiser. Der Stand liegt in `lautstaerke.json`, Beenden und Entfernen stellen alles zurück.
 

@@ -1,0 +1,31 @@
+using System.Diagnostics;
+
+namespace A5Monitor;
+
+/// <summary>Kleines Fenster am PC für Adresse und Schlüssel von Home Assistant.</summary>
+sealed class LampForm : Form
+{
+    public LampForm(Home home)
+    {
+        Text = "PC-Anzeige: Lampen"; Icon = AppIcon.Create(); BackColor = Color.White; Font = new Font("Segoe UI", 11); AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new Size(600, 440); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+        var p = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(24) };
+        Label L(string t, bool bold = false) => new() { Text = t, AutoSize = true, MaximumSize = new Size(540, 0), Margin = new Padding(3, 10, 3, 3), Font = bold ? new Font("Segoe UI", 15, FontStyle.Bold) : Font };
+        var url = new TextBox { Width = 540, Text = home.Url == "" ? "http://homeassistant.local:8123" : home.Url };
+        var key = new TextBox { Width = 540, UseSystemPasswordChar = true, PlaceholderText = home.Ready ? "gespeichert, leer lassen zum Behalten" : "" };
+        var open = new LinkLabel { Text = "Seite für den Schlüssel im Browser öffnen", AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
+        var say = L(""); var ok = new Button { Text = "Verbinden", AutoSize = true, Padding = new Padding(12, 4, 12, 4) }; var off = new Button { Text = "Trennen", AutoSize = true, Padding = new Padding(12, 4, 12, 4), Enabled = home.Ready };
+        var row = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 12, 0, 0) }; row.Controls.AddRange([ok, off]);
+        p.Controls.AddRange([L("Lampen verbinden", true), L("Adresse von Home Assistant"), url, L("Zugangsschlüssel. Du legst ihn in Home Assistant in deinem Profil unter „Sicherheit“ ganz unten an, er heißt dort „Langlebiger Zugangstoken“."), key, open, row, say]);
+        Controls.Add(p); AcceptButton = ok;
+        open.LinkClicked += (_, _) => { if (Home.Clean(url.Text) is { } u) Process.Start("explorer.exe", $"\"{u}/profile/security\"")?.Dispose(); else say.Text = "Trag zuerst die Adresse ein."; };
+        ok.Click += async (_, _) =>
+        {
+            ok.Enabled = false; say.Text = "Wird geprüft …"; string? bad;
+            try { bad = await home.Connect(url.Text, key.Text); } catch (Exception e) { Log.Write("Lampen: " + e); bad = "Das hat nicht geklappt. Näheres steht im Protokoll."; }
+            if (IsDisposed) return;
+            ok.Enabled = true; key.Text = ""; off.Enabled = home.Ready; say.Text = bad ?? "Verbunden. Deine Lampen sind jetzt am Handy unter „Werkzeuge“."; say.ForeColor = bad == null ? Color.FromArgb(0, 120, 60) : Color.FromArgb(180, 30, 30);
+        };
+        off.Click += (_, _) => { home.Forget(); off.Enabled = false; key.PlaceholderText = ""; say.ForeColor = Color.Black; say.Text = "Getrennt, der Schlüssel ist gelöscht."; };
+    }
+}
