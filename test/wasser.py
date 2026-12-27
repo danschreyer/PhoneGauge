@@ -55,7 +55,7 @@ with sync_playwright() as p:
     js("_t.run('devs')");line("O",dv);wait(300);shot("w-geraete");sent();r=pg.locator("#pbox .sl").bounding_box();y=r["y"]+r["height"]/2;drag((r["x"]+r["width"]*.4,y),(r["x"]+r["width"]*.9,y));s=sent();v=[int(q.split()[-1]) for q in s if q.startswith("micvol 0B000001")];ok(v and v[-1]>150,"Mikrofon über 100 %",v[-3:]);shot("w-mikro-laut")
     tap("[data-tap='micdev:0B000002']");ok("micdev 0B000002" in sent(),"A5 ausgesucht");line("O",dict(dv,cable=False,micmax=100));wait(200);ok(js("_t.S().max")==100 if js("!!_t.S") else True,"ohne Treiber bis 100 %");shot("w-ohne-treiber");tap("#pbox .ib")
     js("_t.run('voices')");line('O',dv);data(fps=None);wait(400);ok('aus' in pg.inner_text('#vself'),'Mich hören aus');tap('#vself');ok('selfhear 1' in sent() and 'an' in pg.inner_text('#vself'),'Mich hören an');shot('w-selbst');tap('[data-tap=voicetest]');ok('voicetest' in sent(),'Mikrofon testen ohne Verzerrer');js("_t.run('back')");wait(3400)
-    line("U",1);wait(200);ok(vis("#mchip") and "A5" in pg.inner_text("#mchip"),"Anzeige: A5 hört zu");shot("w-chip");line("U",0);ok(not vis("#mchip"),"Anzeige weg")
+    line("U",1);wait(200);ok(vis("#mchip") and pg.inner_text("#mchip").strip()=="","rotes Mikrofon ohne Text");shot("w-chip");line("U",0);ok(not vis("#mchip"),"Anzeige weg")
     # Reihenfolge
     A=lambda *on:dict(max=200,apps=[dict(k=k,n=n,v=100,m=False,on=k in on or n=="PC-Anzeige",max=200) for k,n in zip(KEY,["Chrome","Discord","FlightGear","PC-Anzeige","Spotify","Steam"])])
     def play(sec,lv,on):
@@ -68,9 +68,8 @@ with sync_playwright() as p:
     play(14,{KEY[4]:20,KEY[1]:80},[KEY[4],KEY[1]]);ok(names()[:2]==["Discord","Spotify"],"das lautere steht oben",names());shot("w-reihe2")
     js("_t.run('back')");wait(400)
     # Hintergrund
-    js("_t.cfg().look.heat=1;_t.cfg().viz=1");data(fps=None);wait(600);g=lambda:js("document.getElementById('glow').style.transform");a=g();wait(3000);b2=g();ok(a and a!=b2,"Hintergrund wandert",(a,b2))
-    X=lambda t:[float(q) for q in __import__("re").findall(r"-?[\d.]+",t)];ok(abs(X(a)[0]-X(b2)[0])<1.2,"und zwar langsam")
-    o1=[]
-    for i in range(40): line("S",[90 if i%7==0 else 25]*4+[30]*12);wait(70);o1.append(float(js("document.getElementById('glow').style.opacity")))
-    ok(max(o1)-min(o1)>.05,"pulsiert zum Beat",(min(o1),max(o1)));shot("w-hintergrund");js("_t.cfg().look.move=0;_t.cfg().look.pulse=0");wait(1200);a=g();wait(1200);ok(a==g(),"beides abschaltbar")
+    js("_t.cfg().look.heat=1;_t.cfg().viz=1");data(fps=None);wait(600);wait(3500);g=lambda:js("[].slice.call(document.getElementById('glow').getContext('2d').getImageData(0,0,128,72).data).filter((v,i)=>i%4===3)")
+    diff=lambda a,b:sum(abs(x-y) for x,y in zip(a,b))/len(a)
+    a=g();shot("w-lava1");wait(1000);b1=g();wait(9000);b2=g();shot("w-lava2");ok(max(a)>60,"Farbe da",max(a));ok(0<diff(a,b1)<6 and diff(a,b2)>diff(a,b1),"Hintergrund bewegt sich leicht",(round(diff(a,b1),2),round(diff(a,b2),2)))
+    js("_t.cfg().look.move=0");wait(3000);a=g();wait(1500);ok(a==g(),"abschaltbar");js("_t.cfg().look.move=1;_t.run('fxset')");wait(300);ok("puls" not in pg.inner_text("#pbox"),"kein Pulsieren mehr");shot("w-effekte");js("_t.run('closepop')");wait(300)
     ok(not errs,"keine Fehler auf der Seite",errs);print("ALLES OK" if not bad else f"{bad} Fehler");b.close()

@@ -143,7 +143,7 @@ svg{display:block}
 body.mitternacht{--bg:#040a18;--card:#0e1930;--up:#182744;--line:#24375e;--pop:#111d36;--opt:#1f3052}
 body.neon{--bg:#07000d;--card:#150a22;--up:#231139;--line:#3a1b57;--pop:#1a0d2a;--opt:#2f174a}
 body.retro{--bg:#100903;--card:#20140a;--up:#312012;--line:#4a331d;--pop:#25180c;--opt:#3b2716;--ink:#ffe9cf;--ink2:#cfae88;--ink3:#9c7f60}
-#glow{position:fixed;left:0;top:0;right:0;bottom:0}#glow i{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity 1.6s}#glow i.on{opacity:1}
+#glow{position:fixed;left:0;top:0;width:100%;height:100%}
 body.lit .card,body.lit .btn{background:rgba(255,255,255,.075)}body.lit .key{background:rgba(255,255,255,.12)}body.lit .key.main{background:var(--ink)}body.lit .key.on{background:var(--crit)}body.lit #sheet .card{background:var(--card)}
 #fire{position:absolute;left:-4rem;bottom:-2rem;width:106vw;height:17rem;pointer-events:none;opacity:0;transition:opacity 1.5s}
 #tchip{color:var(--ink);background:var(--up);display:none}
@@ -238,11 +238,10 @@ body.lit .dk{background:rgba(255,255,255,.12)}body.lit .dk.leer{background:trans
 #full.water{background:#031a30;display:block}#wc{position:absolute;left:0;top:0;width:100%;height:100%}#wt{position:absolute;left:47%;right:3rem;top:50%;transform:translateY(-54%);text-align:left}
 #wt .wh{font-size:8rem;font-weight:300;line-height:1.1;animation:rise 1.2s .5s cubic-bezier(.2,.8,.2,1) both}#wt .wl{font-size:2.8rem;line-height:1.4;margin-top:1.6rem;color:#d5effb;animation:rise 1.2s .8s cubic-bezier(.2,.8,.2,1) both}#wt .wn{font-size:2rem;margin-top:1.2rem;color:#9fd0e6;animation:rise 1.2s 1s cubic-bezier(.2,.8,.2,1) both}
 #wt .bt{margin-top:3.6rem;animation:rise 1.2s 1.3s cubic-bezier(.2,.8,.2,1) both}#wt .bt div{margin:0 1.6rem 0 0;padding:2.2rem 3.6rem;background:rgba(255,255,255,.18)}#wt .bt div:first-child{background:#fff;color:#053352;font-weight:500}
-#mchip{display:none;align-items:center;background:#c8372d;color:#fff;font-weight:500}#mchip svg{width:2.3rem;height:2.3rem;fill:#fff;margin-right:.6rem}
-#glow{will-change:transform}#glow i{left:-14%;top:-14%;right:-14%;bottom:-14%}
+#mchip{display:none;align-items:center}#mchip svg{width:2.4rem;height:2.4rem;fill:#ff453a}
 #vself{display:flex;align-items:center;height:5.4rem;padding:0 1.8rem;margin-right:1rem;border-radius:1.4rem;background:var(--up);font-size:1.9rem;white-space:nowrap;flex:none}#vself svg{width:2.4rem;height:2.4rem;fill:currentColor;margin-right:.8rem}#vself.on{background:#8b5cf6;color:#fff}
 </style></head><body>
-<div id="glow"><i></i><i></i></div>
+<canvas id="glow" width="128" height="72"></canvas>
 <div id="shift">
 <div id="bar"><div id="clock" data-tap="settings" data-hold="barset"></div><div id="date" data-tap="settings" data-hold="barset"></div><div class="sp" data-hold="barset"><div id="say" data-tap="petshut"></div></div><div id="pet" data-tap="pet" data-hold="petset"></div><div id="mchip" data-tap="devs" data-hold="devs"></div><div id="vchip" data-tap="voices" data-hold="voices"></div><div id="mail" data-tap="msgs" data-hold="msgset"></div><div id="accu" data-tap="accus" data-hold="accus"></div><div id="tchip" data-tap="timer" data-hold="timer"></div><div id="up" data-tap="grp:sys" data-hold="barset"></div><div id="phone" data-tap="grp:phone" data-hold="barset"></div><div id="gear" data-tap="settings" data-hold="settings"><svg class="gz" viewBox="0 0 24 24"><path d="M19.140 12.940a7.500 7.500 0 0 0 0-1.880l2.030-1.580a.5.5 0 0 0 .12-.61l-1.920-3.320a.5.5 0 0 0-.59-.22l-2.390.96a7 7 0 0 0-1.620-.94l-.36-2.540a.5.5 0 0 0-.48-.41h-3.840a.5.5 0 0 0-.47.41l-.36 2.540a7.400 7.400 0 0 0-1.620.94l-2.390-.96a.5.5 0 0 0-.59.22L2.740 8.870a.5.5 0 0 0 .12.610l2.030 1.580a7 7 0 0 0 0 1.880l-2.030 1.580a.5.5 0 0 0-.12.610l1.920 3.320c.12.220.370.290.590.220l2.390-.96c.5.380 1.030.700 1.620.940l.36 2.540c.05.240.240.410.480.410h3.840c.24 0 .44-.17.47-.41l.36-2.540a7.400 7.400 0 0 0 1.620-.94l2.390.96c.22.080.470 0 .59-.22l1.920-3.320a.5.5 0 0 0-.12-.61zM12 15.600a3.600 3.600 0 1 1 0-7.200 3.600 3.600 0 0 1 0 7.200z"/></svg><svg class="hs" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-6v-6h-4v6H4z"/></svg></div></div>
 <canvas id="fire"></canvas>
@@ -275,7 +274,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',art:1,move:1,pulse:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
+ look:{theme:'schwarz',art:1,move:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -644,15 +643,25 @@ function heatCol(t){for(var i=1;i<HEAT.length;i++)if(t<=HEAT[i][0]||i===HEAT.len
 function tint(c){return CFG.look.heat&&heatNow!==null?heatCol(heatNow):c}
 function warmest(d){var a=[d.cpu&&d.cpu.temp,d.gpu&&d.gpu.temp].filter(has);return a.length?Math.max.apply(null,a):null}
 function heat(d){var t=warmest(d);if(t===null){heatNow=null;return}var o=heatNow;if(o===null)heatNow=t;else if(Math.abs(t-o)>1)heatNow=o+(t-o)*.2;if(o===null||Math.abs(heatNow-glowAt)>2)glow()}
-var glowAt=-99,glowI=0,glowCss='';
+var glowAt=-99,glowCss='';
 function glow(){var c=null;glowAt=heatNow===null?-99:heatNow;if(CFG.look.art&&artCols)c=artCols;else if(CFG.look.heat&&heatNow!==null)c=[heatCol(heatNow),heatCol(heatNow+6)];
- document.body.className=CFG.look.theme+(c||fheat?' lit':'');var g=$('glow').children,css=c?'radial-gradient(ellipse 75% 95% at 12% 100%,'+rgba(c[0],.5)+',transparent),radial-gradient(ellipse 70% 90% at 92% 0%,'+rgba(c[1],.42)+',transparent)':'';
- if(css===glowCss)return;glowCss=css;glowI=1-glowI;g[glowI].style.background=css;g[glowI].className=css?'on':'';g[1-glowI].className=''}
+ document.body.className=CFG.look.theme+(c||fheat?' lit':'');var k=c?c.join():'';if(k!==glowCss){glowCss=k;lavaTo(c)}}
+/* Der Hintergrund: weiche Farbblasen, die langsam auf- und absteigen wie in einer Lavalampe. Das Bild ist nur 128 Punkte breit und wird groß gezogen, das braucht kaum Leistung. */
+var LB=[[.1,1,.62,.07,.16,47,71,0,0],[.93,.02,.56,.07,.18,53,61,2,1],[.33,.62,.34,.1,.4,67,43,4,1],[.7,.5,.32,.12,.42,59,37,1,0],[.52,.98,.3,.16,.34,73,51,3,1]],lavaC=null,lavaZ=null,lavaA=0,lavaT=0;
+function lavaRgb(h){return rgba(h,1).match(/[\d.]+/g).slice(0,3).map(Number)}
+function lavaTo(c){lavaZ=c?[lavaRgb(c[0]),lavaRgb(c[1])]:null;if(!lavaC)lavaC=lavaZ;lavaT=30}
+function lavaDraw(){if(offline||full||sheet||!lavaT&&(!CFG.look.move||!lavaZ))return;
+ // Neue Farben blenden in rund zwei Sekunden über.
+ if(lavaT){lavaT--;var f=lavaT?.14:1;lavaA+=((lavaZ?1:0)-lavaA)*f;if(lavaZ)lavaC=lavaC.map(function(p,i){return p.map(function(v,j){return v+(lavaZ[i][j]-v)*f})});if(!lavaT&&!lavaZ)lavaC=null}
+ var c=$('glow'),x=c.getContext('2d'),W=c.width,H=c.height,t=CFG.look.move?Date.now()/1000:0;x.clearRect(0,0,W,H);if(!lavaC)return;
+ LB.forEach(function(b,i){var q=6.2832,px=(b[0]+b[3]*Math.sin(t*q/b[5]+b[7]))*W,py=(b[1]+b[4]*Math.sin(t*q/b[6]+b[7]*2))*H,r=b[2]*W*(1+.1*Math.sin(t*q/31+i)),k=lavaC[b[8]].map(Math.round).join(),a=lavaA*(i<2?.42:.22),g=x.createRadialGradient(px,py,0,px,py,r);
+  g.addColorStop(0,'rgba('+k+','+a+')');g.addColorStop(.35,'rgba('+k+','+a*.68+')');g.addColorStop(.7,'rgba('+k+','+a*.2+')');g.addColorStop(1,'rgba('+k+',0)');x.fillStyle=g;x.fillRect(0,0,W,H)})}
+setInterval(lavaDraw,85);
 // Zwei kräftige Farben aus dem Albumbild holen: je eine aus der linken und der rechten Hälfte.
 function artGlow(b){if(!b){artCols=null;glow();return}var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=c.height=16;var x=c.getContext('2d');x.drawImage(im,0,0,16,16);var p=x.getImageData(0,0,16,16).data,r=[0,1].map(function(h){var s=[0,0,0],w=0;
   for(var i=0;i<256;i++){if((i%16<8)!==(h===0))continue;var q=[p[4*i],p[4*i+1],p[4*i+2]],mx=Math.max.apply(null,q),mn=Math.min.apply(null,q),k=(mx-mn)*(mx-mn)/255+1;w+=k;for(var j=0;j<3;j++)s[j]+=q[j]*k}
   s=s.map(function(v){return v/w});var m=Math.max(s[0],s[1],s[2],1);return hex(s.map(function(v){return Math.min(255,v*Math.max(1,150/m))}))});artCols=r;glow()};im.src='data:image/jpeg;base64,'+b}
-function dress(){GRID=(THEMES[CFG.look.theme]||THEMES.schwarz)[1];glowCss='-';glow()}
+function dress(){GRID=(THEMES[CFG.look.theme]||THEMES.schwarz)[1];glowCss='-';glow();lavaT=30}
 function theme(k){var t=THEMES[k];CFG.look.theme=k;for(var i in t[2])CFG.tile[i].c=t[2][i];dress();changed()}
 
 /* ---------- Feuer am unteren Rand, hinter Kacheln und Tasten, zwölfmal in der Sekunde ---------- */
@@ -816,7 +825,7 @@ function homeset(){popup('Startseite',function(){return set('Kacheln',CFG.tiles.
 function keysset(){popup('Tasten',function(){return set('Belegung',CFG.keys.map(function(k,i){return opt((i+1)+': '+ACT[k][0],'keyset:'+i)}).join(''))+volRows()})}
 function pageset(){popup('Seiten und Felder',function(){var hid=Object.keys(CFG.hide).filter(function(k){return HNAMES[k]&&CFG.hide[k]});return set('Seiten zeigen',[['p9','Tastenseite'],['p1','Verlauf'],['p2','CPU'],['p3','GPU'],['p4','System'],['p5','Internet und Strom'],['p6','Spiele'],['p7','Werkzeuge']].map(function(p){return opt(p[1],'toggle:'+p[0],'',!CFG.hide[p[0]])}).join(''))+(hid.length?set('Ausgeblendete Felder',hid.map(function(k){return opt(HNAMES[k]+' zeigen','show:'+k)}).join('')):'')+'<div class="hint">Ein einzelnes Feld blendest du aus, indem du den Finger draufhältst.</div>'})}
 function lookset(){popup('Design',function(){return set('Fertige Designs',Object.keys(THEMES).map(function(k){return opt(THEMES[k][0],'theme:'+k,'',CFG.look.theme===k)}).join(''))+set('Farbe nach Temperatur',onoff('look.heat',CFG.look.heat))+set('Farben vom Albumbild',onoff('look.art',CFG.look.art))+['fps','cpu','gpu','ram'].map(function(t){return set(TILES[t],colors(t))}).join('')+'<div class="hint">Solange die Farbe der Temperatur folgt, zeigen die Kacheln der Startseite diese Farbe statt der eigenen.</div>'})}
-function fxset(){popup('Effekte',function(){return set('Hintergrund bewegt sich',onoff('look.move',CFG.look.move))+set('Hintergrund pulsiert zum Beat',onoff('look.pulse',CFG.look.pulse))+set('Begrüßung beim Start',onoff('look.start',CFG.look.start)+opt('Ansehen','demo:start'))+set('Verabschiedung',onoff('look.bye',CFG.look.bye)+opt('Ansehen','demo:bye'))+set('Dein Name',opt(esc(CFG.look.name||'kein Name')+' ändern','ask:look.name'))+set('Ruhebild',pick('look.saver',[[0,'nie'],[5,'nach 5 Min'],[10,'nach 10 Min'],[20,'nach 20 Min']],CFG.look.saver))+set('Feuer ab',pick('look.fire',[[0,'nie'],[50,'50 °C'],[60,'60 °C'],[70,'70 °C'],[80,'80 °C']],CFG.look.fire))+'<div class="hint">Das Ruhebild kommt, wenn du weder PC noch Handy anfasst und kein Spiel läuft.</div>'})}
+function fxset(){popup('Effekte',function(){return set('Hintergrund bewegt sich',onoff('look.move',CFG.look.move))+set('Begrüßung beim Start',onoff('look.start',CFG.look.start)+opt('Ansehen','demo:start'))+set('Verabschiedung',onoff('look.bye',CFG.look.bye)+opt('Ansehen','demo:bye'))+set('Dein Name',opt(esc(CFG.look.name||'kein Name')+' ändern','ask:look.name'))+set('Ruhebild',pick('look.saver',[[0,'nie'],[5,'nach 5 Min'],[10,'nach 10 Min'],[20,'nach 20 Min']],CFG.look.saver))+set('Feuer ab',pick('look.fire',[[0,'nie'],[50,'50 °C'],[60,'60 °C'],[70,'70 °C'],[80,'80 °C']],CFG.look.fire))+'<div class="hint">Das Ruhebild kommt, wenn du weder PC noch Handy anfasst und kein Spiel läuft.</div>'})}
 function warnset(){popup('Warnungen',function(){return set('Zu heiß',onoff('warn.temp',CFG.warn.temp)+opt('Grenze CPU: '+CFG.tile.cpu.warn+' °C','groupset:cpu')+opt('Grenze GPU: '+CFG.tile.gpu.warn+' °C','groupset:gpu'))+set('Festplatte fast voll',onoff('warn.disk',CFG.warn.disk))+set('Programm hängt',onoff('warn.hung',CFG.warn.hung))+set('Freche Sprüche',pick('tabs.n',[[0,'nie'],[20,'ab 20 Tabs'],[30,'ab 30 Tabs'],[50,'ab 50 Tabs']],CFG.tabs.n))+'<div class="hint">Die Tabs sind geschätzt. Der Browser verrät sie nicht, ich zähle seine Prozesse.</div>'})}
 function drinkset(){popup('Erinnerungen',function(){return set('Ans Trinken erinnern',pick('drink.every',[[0,'nie'],[30,'alle 30 Min'],[45,'alle 45 Min'],[60,'jede Stunde'],[90,'alle 90 Min'],[120,'alle 2 Std']],CFG.drink.every))+set('Heute',opt(drinks()+(drinks()===1?' Glas':' Gläser')+', eins dazu','drink')+opt('Erinnerung ansehen','wshow'))+set('Mit Geräusch',onoff('drink.snd',CFG.drink.snd))+set('Wecker',opt('Öffnen','alarmset'))+'<div class="hint">Die Erinnerung kommt nur, solange du am PC sitzt.</div>'})}
 function lightset(){popup('Helligkeit',function(){return '<div class="set"><div class="l">Fest eingestellt</div><div class="o">'+slider('bright')+'</div></div>'+set('Oder von selbst',opt('Nach dem Licht im Zimmer','broom','',CFG.bright===-2)+opt('Wie am Handy eingestellt','bauto','',!CFG.bright))+'<div class="hint">Für das Licht im Zimmer nimmt das Handy den kleinen Sensor oben neben der Kamera. Den darf nichts verdecken.</div>'})}
@@ -854,8 +863,8 @@ function extra(d){heat(d);pet(d);fire();saver(d);var x=d.x,now=Date.now();if(!x)
 under(window._t,{X:function(){return{full:full,note:note,heat:heatNow,hist:HIST,due:dueAt,sw:SW,q:NQ.length}},ring:ring,touch:function(ms){touched-=ms}});
 /* ========== Tanzende Balken und Pegel ========== */
 var VZ=[],VT=[],vraf=0,vmode=0,vat=0,vthen=0,vhalf=false;
-function vizWant(d){var on=!offline&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'?2:on&&(!sheet&&page===0&&CFG.song&&CFG.viz||!sheet&&CFG.look.pulse&&glowCss)?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
-function viz(v){VT=v;petBeat(v);glowBeat(v);if(!vraf){vthen=0;vraf=requestAnimationFrame(vizDraw)}}
+function vizWant(d){var on=!offline&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'?2:!sheet&&on&&page===0&&CFG.song&&CFG.viz?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
+function viz(v){VT=v;petBeat(v);if(!vraf){vthen=0;vraf=requestAnimationFrame(vizDraw)}}
 function vizDraw(now){var c=sheet?$('mviz'):page===0?$('sviz'):null;if(!c||offline||full){vraf=0;VZ=[];return}vraf=requestAnimationFrame(vizDraw);vhalf=!vhalf;if(vhalf)return;
  var dt=vthen?Math.min(.1,(now-vthen)/1000):.03,n=16,sum=0,x=fit(c),i;vthen=now;if(!x)return;var w=x.w/n,g=x.createLinearGradient(0,0,0,x.h),a=accent();g.addColorStop(0,rgba(a,.95));g.addColorStop(1,rgba(a,.35));x.fillStyle=g;
  // Schnell hoch, langsam runter: so wirkt es wie ein echter Pegel.
@@ -873,12 +882,6 @@ function reRank(a){var e=$('apps'),now=Date.now();if(!e||drag||tc||pop||now-ordA
  var y={};l.forEach(function(x){var r=$('ar-'+x.k);if(r)y[x.k]=r.offsetTop});l.forEach(function(x){var r=$('ar-'+x.k);if(r)e.appendChild(r)});
  l.forEach(function(x){var r=$('ar-'+x.k);if(!r)return;var d=y[x.k]-r.offsetTop;if(!d)return;r.style.transition='none';r.style.transform='translateY('+d+'px)';r.offsetWidth;r.style.transition='transform .6s cubic-bezier(.2,.8,.2,1),opacity .3s';r.style.transform=''})}
 
-/* Der Hintergrund wandert so langsam, dass man es nicht sieht. Kleine Schritte zweimal je Sekunde reichen dafür und kosten fast nichts. */
-var gbAvg=0,gbP=0,gbOut='';
-function glowPut(){var t=Date.now()/1000,m=CFG.look.move,x=m?Math.sin(t/41)*4.5+Math.sin(t/67)*2:0,y=m?Math.cos(t/53)*4+Math.sin(t/29)*1.5:0,s='translate('+x.toFixed(2)+'vw,'+y.toFixed(2)+'vw) scale('+(1+gbP*.035).toFixed(3)+')';if(s===gbOut)return;gbOut=s;var g=$('glow').style;g.transform=s;g.opacity=(gbP||VT.length)&&CFG.look.pulse?(.84+.16*gbP).toFixed(3):1}
-function glowBeat(v){if(!CFG.look.pulse||!glowCss||!v.length)return;var b=(v[0]+v[1]+v[2]+v[3])/4;gbAvg+=(b-gbAvg)*.1;gbP=Math.max(gbP*.8,Math.max(0,Math.min(1,(b-gbAvg)/22)));if(gbP<.02)gbP=0;glowPut()}
-setInterval(function(){if(!glowCss||offline||full)return;if(!vmode&&gbP)gbP=0;if(CFG.look.move||gbOut)glowPut()},500);
-
 /* ========== Songtext ========== */
 var LY=null,lyFor='',lyT=0,lyI=-1;
 function lyKey(d){return d&&d.media?d.media.title+'\n'+d.media.artist:''}
@@ -894,7 +897,7 @@ setInterval(function(){if(sheet&&sheet.k==='lyrics'&&!offline)lyMove()},200);
 var DV=null;
 function devs(){send('devices');popup('Kopfhörer, Lautsprecher und Mikrofon',function(){if(!DV)return '<div class="hint">Wird geholt …</div>';var m=DV.mic.filter(function(x){return x.on})[0];
  return set('Ton kommt aus',DV.out.map(function(x){return opt(esc(x.n),'outdev:'+x.k,'',x.on)}).join('')||'keinem Gerät')+set('Mikrofon',DV.mic.map(function(x){return opt(esc(x.n),'micdev:'+x.k,'',x.on)}).join('')||'keins angeschlossen')+(m?'<div class="set"><div class="l">Lautstärke Mikrofon</div><div class="o">'+slider('micvol')+'<div style="width:9rem;text-align:right" data-live="micvol"></div></div></div>'+(DV.cable?'':'<div class="hint">Lauter als 100 % und das Mikrofon vom A5 gehen nur mit dem Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.</div>'):'')+
- (DV.cable?set('Ausprobieren',opt('Mikrofon testen','voicetest')):'')+set('Musik bei Videos',pick('autopause',[[1,'Anhalten'],[0,'Weiterspielen']],CFG.autopause))+'<div class="hint">Läuft im Browser ein Video los, hält Spotify an und spielt danach weiter.'+(DV.cable?' Das A5 nimmt nur auf, solange am PC ein Programm zuhört. Dann steht oben „A5 hört zu“. Am PC stellst du das Mikrofon über das Symbol neben der Uhr um.':'')+'</div>'})}
+ (DV.cable?set('Ausprobieren',opt('Mikrofon testen','voicetest')):'')+set('Musik bei Videos',pick('autopause',[[1,'Anhalten'],[0,'Weiterspielen']],CFG.autopause))+'<div class="hint">Läuft im Browser ein Video los, hält Spotify an und spielt danach weiter.'+(DV.cable?' Das A5 nimmt nur auf, solange am PC ein Programm zuhört. Dann ist oben ein kleines rotes Mikrofon. Am PC stellst du das Mikrofon über das Symbol neben der Uhr um.':'')+'</div>'})}
 SL.micvol={min:0,max:100,snap:100,get:function(){var m=DV&&DV.mic.filter(function(x){return x.on})[0];return held('micvol',m?m.v:0)},set:function(v){var m=DV&&DV.mic.filter(function(x){return x.on})[0];if(!m)return;m.v=v;hold('micvol',v);later('micvol','micvol '+m.k+' '+v)}};
 SL.sbvol={min:0,max:100,get:function(){return held('sbvol',DV?DV.boardvol:80)},set:function(v){if(DV)DV.boardvol=v;hold('sbvol',v);later('sbvol','soundvol '+v)}};
 
@@ -951,7 +954,7 @@ under(DO,{lyrics:lyrics,devs:devs,board:board,boardset:boardset,deckset:deckset,
  deck:function(i,p){var b=deckBtn(i);if(b&&b.s.length){buzz();runSteps(b.s)}else deckedit(i)},decksel:function(k){deckLock=deckLock===k?null:k;deckDraw(true)},decknew:function(){var f=front();if(!f)return;CFG.deck.sets['p'+f.k]=JSON.parse(JSON.stringify(sets()['*'].slice(0,4)));CFG.deck.names['p'+f.k]=f.n;deckLock=null;deckSave();toast('Diese Tasten erscheinen ab jetzt, sobald '+f.n+' vorne ist.')},
  deckrm:function(k){delete CFG.deck.sets[k];delete CFG.deck.names[k];deckLock=null;closepop();deckSave()},deckname:function(){ask('deck')},deckpic:function(p){var b=chosen.l[chosen.i];b.p=p;delete b.a;deckSave();pop()},deckcol:function(c){chosen.l[chosen.i].c=c||'';deckSave();pop()},deckdel:function(){chosen.l[chosen.i]=null;closepop();deckSave()},
  stepdel:function(j){chosen.l[chosen.i].s.splice(+j,1);deckSave();pop()},step:function(s){var a=s.split('|');stepPut(a[0],a[1],a[2])},stepapp:function(k){var a=APPS.filter(function(x){return x.k===k})[0];send('appicon '+k);stepPut('run '+k,'app',a.n,k)},cmod:function(m){combo.m[m]=!combo.m[m];pop()},ckey:function(k){combo.k=k;pop()}});
-var line0=window.onLine;window.onLine=function(k,v){if(k==='U'){var mc=$('mchip');mc.style.display=v?'flex':'none';txt(mc,svg('mic')+'A5 hört zu')}else if(k==='S')viz(v);else if(k==='L')levels(v);else if(k==='Y'){LY=v;lyBuild()}else if(k==='O'){DV=v;SL.micvol.max=v.micmax||100;if(pop&&!drag)pop();boardDraw()}else if(k==='G'){SB=v;boardDraw();if(pop)pop()}else if(k==='A'){APPS=v;if(pop)pop()}else line0(k,v)};
+var line0=window.onLine;window.onLine=function(k,v){if(k==='U'){var mc=$('mchip');mc.style.display=v?'flex':'none';txt(mc,svg('mic'))}else if(k==='S')viz(v);else if(k==='L')levels(v);else if(k==='Y'){LY=v;lyBuild()}else if(k==='O'){DV=v;SL.micvol.max=v.micmax||100;if(pop&&!drag)pop();boardDraw()}else if(k==='G'){SB=v;boardDraw();if(pop)pop()}else if(k==='A'){APPS=v;if(pop)pop()}else line0(k,v)};
 var icon0=window.onIcon;window.onIcon=function(s){icon0(s);deckDraw()};
 var greeted=false;function musik(d){if(!greeted){greeted=true;vmode=-1;send('autopause '+(CFG.autopause?1:0));deckIcons()}vizWant(d);deckDraw()}
 /* ========== Nachrichten vom PC ========== */

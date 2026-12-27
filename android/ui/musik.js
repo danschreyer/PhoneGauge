@@ -1,7 +1,7 @@
 /* ========== Tanzende Balken und Pegel ========== */
 var VZ=[],VT=[],vraf=0,vmode=0,vat=0,vthen=0,vhalf=false;
-function vizWant(d){var on=!offline&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'?2:on&&(!sheet&&page===0&&CFG.song&&CFG.viz||!sheet&&CFG.look.pulse&&glowCss)?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
-function viz(v){VT=v;petBeat(v);glowBeat(v);if(!vraf){vthen=0;vraf=requestAnimationFrame(vizDraw)}}
+function vizWant(d){var on=!offline&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'?2:!sheet&&on&&page===0&&CFG.song&&CFG.viz?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
+function viz(v){VT=v;petBeat(v);if(!vraf){vthen=0;vraf=requestAnimationFrame(vizDraw)}}
 function vizDraw(now){var c=sheet?$('mviz'):page===0?$('sviz'):null;if(!c||offline||full){vraf=0;VZ=[];return}vraf=requestAnimationFrame(vizDraw);vhalf=!vhalf;if(vhalf)return;
  var dt=vthen?Math.min(.1,(now-vthen)/1000):.03,n=16,sum=0,x=fit(c),i;vthen=now;if(!x)return;var w=x.w/n,g=x.createLinearGradient(0,0,0,x.h),a=accent();g.addColorStop(0,rgba(a,.95));g.addColorStop(1,rgba(a,.35));x.fillStyle=g;
  // Schnell hoch, langsam runter: so wirkt es wie ein echter Pegel.
@@ -19,12 +19,6 @@ function reRank(a){var e=$('apps'),now=Date.now();if(!e||drag||tc||pop||now-ordA
  var y={};l.forEach(function(x){var r=$('ar-'+x.k);if(r)y[x.k]=r.offsetTop});l.forEach(function(x){var r=$('ar-'+x.k);if(r)e.appendChild(r)});
  l.forEach(function(x){var r=$('ar-'+x.k);if(!r)return;var d=y[x.k]-r.offsetTop;if(!d)return;r.style.transition='none';r.style.transform='translateY('+d+'px)';r.offsetWidth;r.style.transition='transform .6s cubic-bezier(.2,.8,.2,1),opacity .3s';r.style.transform=''})}
 
-/* Der Hintergrund wandert so langsam, dass man es nicht sieht. Kleine Schritte zweimal je Sekunde reichen dafür und kosten fast nichts. */
-var gbAvg=0,gbP=0,gbOut='';
-function glowPut(){var t=Date.now()/1000,m=CFG.look.move,x=m?Math.sin(t/41)*4.5+Math.sin(t/67)*2:0,y=m?Math.cos(t/53)*4+Math.sin(t/29)*1.5:0,s='translate('+x.toFixed(2)+'vw,'+y.toFixed(2)+'vw) scale('+(1+gbP*.035).toFixed(3)+')';if(s===gbOut)return;gbOut=s;var g=$('glow').style;g.transform=s;g.opacity=(gbP||VT.length)&&CFG.look.pulse?(.84+.16*gbP).toFixed(3):1}
-function glowBeat(v){if(!CFG.look.pulse||!glowCss||!v.length)return;var b=(v[0]+v[1]+v[2]+v[3])/4;gbAvg+=(b-gbAvg)*.1;gbP=Math.max(gbP*.8,Math.max(0,Math.min(1,(b-gbAvg)/22)));if(gbP<.02)gbP=0;glowPut()}
-setInterval(function(){if(!glowCss||offline||full)return;if(!vmode&&gbP)gbP=0;if(CFG.look.move||gbOut)glowPut()},500);
-
 /* ========== Songtext ========== */
 var LY=null,lyFor='',lyT=0,lyI=-1;
 function lyKey(d){return d&&d.media?d.media.title+'\n'+d.media.artist:''}
@@ -40,7 +34,7 @@ setInterval(function(){if(sheet&&sheet.k==='lyrics'&&!offline)lyMove()},200);
 var DV=null;
 function devs(){send('devices');popup('Kopfhörer, Lautsprecher und Mikrofon',function(){if(!DV)return '<div class="hint">Wird geholt …</div>';var m=DV.mic.filter(function(x){return x.on})[0];
  return set('Ton kommt aus',DV.out.map(function(x){return opt(esc(x.n),'outdev:'+x.k,'',x.on)}).join('')||'keinem Gerät')+set('Mikrofon',DV.mic.map(function(x){return opt(esc(x.n),'micdev:'+x.k,'',x.on)}).join('')||'keins angeschlossen')+(m?'<div class="set"><div class="l">Lautstärke Mikrofon</div><div class="o">'+slider('micvol')+'<div style="width:9rem;text-align:right" data-live="micvol"></div></div></div>'+(DV.cable?'':'<div class="hint">Lauter als 100 % und das Mikrofon vom A5 gehen nur mit dem Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.</div>'):'')+
- (DV.cable?set('Ausprobieren',opt('Mikrofon testen','voicetest')):'')+set('Musik bei Videos',pick('autopause',[[1,'Anhalten'],[0,'Weiterspielen']],CFG.autopause))+'<div class="hint">Läuft im Browser ein Video los, hält Spotify an und spielt danach weiter.'+(DV.cable?' Das A5 nimmt nur auf, solange am PC ein Programm zuhört. Dann steht oben „A5 hört zu“. Am PC stellst du das Mikrofon über das Symbol neben der Uhr um.':'')+'</div>'})}
+ (DV.cable?set('Ausprobieren',opt('Mikrofon testen','voicetest')):'')+set('Musik bei Videos',pick('autopause',[[1,'Anhalten'],[0,'Weiterspielen']],CFG.autopause))+'<div class="hint">Läuft im Browser ein Video los, hält Spotify an und spielt danach weiter.'+(DV.cable?' Das A5 nimmt nur auf, solange am PC ein Programm zuhört. Dann ist oben ein kleines rotes Mikrofon. Am PC stellst du das Mikrofon über das Symbol neben der Uhr um.':'')+'</div>'})}
 SL.micvol={min:0,max:100,snap:100,get:function(){var m=DV&&DV.mic.filter(function(x){return x.on})[0];return held('micvol',m?m.v:0)},set:function(v){var m=DV&&DV.mic.filter(function(x){return x.on})[0];if(!m)return;m.v=v;hold('micvol',v);later('micvol','micvol '+m.k+' '+v)}};
 SL.sbvol={min:0,max:100,get:function(){return held('sbvol',DV?DV.boardvol:80)},set:function(v){if(DV)DV.boardvol=v;hold('sbvol',v);later('sbvol','soundvol '+v)}};
 
@@ -97,6 +91,6 @@ under(DO,{lyrics:lyrics,devs:devs,board:board,boardset:boardset,deckset:deckset,
  deck:function(i,p){var b=deckBtn(i);if(b&&b.s.length){buzz();runSteps(b.s)}else deckedit(i)},decksel:function(k){deckLock=deckLock===k?null:k;deckDraw(true)},decknew:function(){var f=front();if(!f)return;CFG.deck.sets['p'+f.k]=JSON.parse(JSON.stringify(sets()['*'].slice(0,4)));CFG.deck.names['p'+f.k]=f.n;deckLock=null;deckSave();toast('Diese Tasten erscheinen ab jetzt, sobald '+f.n+' vorne ist.')},
  deckrm:function(k){delete CFG.deck.sets[k];delete CFG.deck.names[k];deckLock=null;closepop();deckSave()},deckname:function(){ask('deck')},deckpic:function(p){var b=chosen.l[chosen.i];b.p=p;delete b.a;deckSave();pop()},deckcol:function(c){chosen.l[chosen.i].c=c||'';deckSave();pop()},deckdel:function(){chosen.l[chosen.i]=null;closepop();deckSave()},
  stepdel:function(j){chosen.l[chosen.i].s.splice(+j,1);deckSave();pop()},step:function(s){var a=s.split('|');stepPut(a[0],a[1],a[2])},stepapp:function(k){var a=APPS.filter(function(x){return x.k===k})[0];send('appicon '+k);stepPut('run '+k,'app',a.n,k)},cmod:function(m){combo.m[m]=!combo.m[m];pop()},ckey:function(k){combo.k=k;pop()}});
-var line0=window.onLine;window.onLine=function(k,v){if(k==='U'){var mc=$('mchip');mc.style.display=v?'flex':'none';txt(mc,svg('mic')+'A5 hört zu')}else if(k==='S')viz(v);else if(k==='L')levels(v);else if(k==='Y'){LY=v;lyBuild()}else if(k==='O'){DV=v;SL.micvol.max=v.micmax||100;if(pop&&!drag)pop();boardDraw()}else if(k==='G'){SB=v;boardDraw();if(pop)pop()}else if(k==='A'){APPS=v;if(pop)pop()}else line0(k,v)};
+var line0=window.onLine;window.onLine=function(k,v){if(k==='U'){var mc=$('mchip');mc.style.display=v?'flex':'none';txt(mc,svg('mic'))}else if(k==='S')viz(v);else if(k==='L')levels(v);else if(k==='Y'){LY=v;lyBuild()}else if(k==='O'){DV=v;SL.micvol.max=v.micmax||100;if(pop&&!drag)pop();boardDraw()}else if(k==='G'){SB=v;boardDraw();if(pop)pop()}else if(k==='A'){APPS=v;if(pop)pop()}else line0(k,v)};
 var icon0=window.onIcon;window.onIcon=function(s){icon0(s);deckDraw()};
 var greeted=false;function musik(d){if(!greeted){greeted=true;vmode=-1;send('autopause '+(CFG.autopause?1:0));deckIcons()}vizWant(d);deckDraw()}

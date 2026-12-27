@@ -44,7 +44,8 @@ with sync_playwright() as p:
     pg.reload();data();wait(3300);data();print(js("navigator.userAgent"))
     js("""()=>{var s=document.createElement('style');s.textContent='*{animation:none!important;transition:none!important}';document.head.appendChild(s);window.GRELL=document.createElement('style');document.head.appendChild(GRELL)}""")
     def grell(sel): js("s=>{GRELL.textContent=s?s.split(',').map(x=>x+'{background:#f0f!important;color:#f0f!important;fill:#f0f!important;stroke:#f0f!important;opacity:1!important}').join(''):''}",sel);wait(60)
-    HOME="#track *,#track,#bar,#bar *,#dots i,#glow i,#fire,#view"
+    js("_t.cfg().look.move=0");wait(4000) # Der Hintergrund bewegt sich sonst zwischen zwei Aufnahmen
+    HOME="#track *,#track,#bar,#bar *,#dots i,#glow,#fire,#view"
     def dicht(name,sel):
         js("window.STARR=1");wait(40);box=None
         # Uhr und Liedzeit laufen weiter. Erst ein Unterschied, der jedes Mal kommt, ist echt.

@@ -2,7 +2,7 @@
 body.mitternacht{--bg:#040a18;--card:#0e1930;--up:#182744;--line:#24375e;--pop:#111d36;--opt:#1f3052}
 body.neon{--bg:#07000d;--card:#150a22;--up:#231139;--line:#3a1b57;--pop:#1a0d2a;--opt:#2f174a}
 body.retro{--bg:#100903;--card:#20140a;--up:#312012;--line:#4a331d;--pop:#25180c;--opt:#3b2716;--ink:#ffe9cf;--ink2:#cfae88;--ink3:#9c7f60}
-#glow{position:fixed;left:0;top:0;right:0;bottom:0}#glow i{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity 1.6s}#glow i.on{opacity:1}
+#glow{position:fixed;left:0;top:0;width:100%;height:100%}
 body.lit .card,body.lit .btn{background:rgba(255,255,255,.075)}body.lit .key{background:rgba(255,255,255,.12)}body.lit .key.main{background:var(--ink)}body.lit .key.on{background:var(--crit)}body.lit #sheet .card{background:var(--card)}
 #fire{position:absolute;left:-4rem;bottom:-2rem;width:106vw;height:17rem;pointer-events:none;opacity:0;transition:opacity 1.5s}
 #tchip{color:var(--ink);background:var(--up);display:none}
