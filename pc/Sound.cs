@@ -155,7 +155,7 @@ sealed class SoundDesk : IDisposable
             var outs = All(en, DataFlow.Render); var mics = All(en, DataFlow.Capture);
             try
             {
-                string? src = _s.board && mics.Any(Cable) ? Source(en, mics)?.ID : m;
+                string? src = Route && mics.Any(Cable) ? Source(en, mics)?.ID : m;
                 return new DevReply(outs.Where(d => !Cable(d)).Select(d => new Dev(AppInfo.KeyOf(d.ID), Name(d), d.ID == o, 0)).ToArray(),
                     mics.Where(d => !Cable(d)).Select(d => new Dev(AppInfo.KeyOf(d.ID), Name(d), d.ID == src, (int)Math.Round(d.AudioEndpointVolume.MasterVolumeLevelScalar * 100))).ToArray(), mics.Any(Cable), _s.board, _s.vol);
             }
@@ -179,7 +179,7 @@ sealed class SoundDesk : IDisposable
             finally { foreach (var d in all) d.Dispose(); }
         }
     }
-    public void UseMic(string key) => Pick(DataFlow.Capture, key, d => { _s.mic = d.ID; Save(); if (_s.board) Restart(); else SetDefault(d.ID); });
+    public void UseMic(string key) => Pick(DataFlow.Capture, key, d => { _s.mic = d.ID; Save(); if (Route) Restart(); else SetDefault(d.ID); });
     public void MicVolume(string key, int v) => Pick(DataFlow.Capture, key, d => d.AudioEndpointVolume.MasterVolumeLevelScalar = Math.Clamp(v, 0, 100) / 100f);
     void Pick(DataFlow f, string key, Action<MMDevice> act)
     {
@@ -193,6 +193,55 @@ sealed class SoundDesk : IDisposable
     }
 
     /* Durchleitung: echtes Mikrofon -> Treiber. Discord hört dann Stimme und Geräusche aus einem Gerät. */
+    // Der Verzerrer ist nach jedem Start aus. Sonst redet man irgendwann als Monster mit der Oma.
+    volatile Voice? _voice; int _kind, _rate = 48000; volatile bool _heard; bool _float = true;
+    bool Route => _s.board || _kind > 0;
+    public int VoiceKind => _kind;
+    /// <summary>Nimmt gerade ein Programm die durchgeleitete Stimme auf?</summary>
+    public bool Heard => _heard;
+
+    /// <summary>Schaltet eine Stimme ein, 0 ist die echte. Liefert einen Satz, wenn es nicht geht.</summary>
+    public string? UseVoice(int kind)
+    {
+        kind = Math.Clamp(kind, 0, Voice.Names.Length - 1);
+        lock (_gate)
+        {
+            if (kind > 0)
+            {
+                using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool cable = l.Any(Cable); if (_s.mic == "" && Source(en, l) is { } m) { _s.mic = m.ID; Save(); } foreach (var d in l) d.Dispose();
+                if (!cable) return "Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.";
+                if (!_float) return "Dieses Mikrofon liefert ein Format, das der Verzerrer nicht kann.";
+            }
+            _kind = kind; _voice = kind > 0 ? new Voice(kind, _rate) : null; _nextTry = 0;
+        }
+        Watch(); return null;
+    }
+
+    float[]? _rec; int _recN; readonly SemaphoreSlim _probing = new(1);
+    /// <summary>Nimmt vier Sekunden auf, was beim Treiber ankommt, und spielt es über den Lautsprecher vor.</summary>
+    public async Task<string?> Probe(Action<string> say)
+    {
+        if (_kind == 0) return "Such dir zuerst eine Stimme aus.";
+        if (!await _probing.WaitAsync(0)) return null;
+        try
+        {
+            for (int i = 0; i < 30 && _cap == null; i++) await Task.Delay(100);
+            if (_cap == null) return "Das Mikrofon läuft gerade nicht.";
+            int rate = _rate; var rec = new float[rate * 4]; _recN = 0; _rec = rec; say("Sprich jetzt vier Sekunden lang …");
+            for (int i = 0; i < 60 && _recN < rec.Length; i++) await Task.Delay(100);
+            _rec = null; int n = Math.Min(_recN, rec.Length);
+            if (n < rate || rec.Take(n).Max(Math.Abs) < .004f) return "Ich habe nichts gehört. Ist dein Mikrofon stumm?";
+            say("So klingst du gerade.");
+            var bytes = MemoryMarshal.AsBytes(rec.AsSpan(0, n)).ToArray();
+            using var en = new MMDeviceEnumerator(); using var o = new WasapiOut(en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia), AudioClientShareMode.Shared, true, 80);
+            var end = new TaskCompletionSource(); o.PlaybackStopped += (_, _) => end.TrySetResult();
+            o.Init(new RawSourceWaveStream(new MemoryStream(bytes), WaveFormat.CreateIeeeFloatWaveFormat(rate, 1)).ToSampleProvider().ToStereo()); o.Play();
+            await Task.WhenAny(end.Task, Task.Delay(6000)); return null;
+        }
+        catch (Exception e) { Log.Write("Probehören: " + e.Message); return "Das Probehören hat nicht geklappt."; }
+        finally { _rec = null; _probing.Release(); }
+    }
+
     WasapiCapture? _cap; WasapiOut? _through; string _capId = "", _why = "kein Treiber"; long _nextTry, _listenUntil; float _peak;
 
     /// <summary>Nimmt gerade ein Programm vom Treiber auf? Nur dann muss die Stimme dort ankommen, sonst bleibt das Mikrofon frei.</summary>
@@ -204,7 +253,7 @@ sealed class SoundDesk : IDisposable
     }
 
     /// <summary>Für die Messwerte: Läuft die Stimme durch, und war etwas zu hören?</summary>
-    public string Describe() { string s = $"{_why}, Soundboard {(_s.board ? "an" : "aus")}, lautester Pegel {_peak * 100:0} %"; _peak = 0; return s; }
+    public string Describe() { string s = $"{_why}, Stimme {Voice.Names[_kind]}, Soundboard {(_s.board ? "an" : "aus")}, lautester Pegel {_peak * 100:0} %"; _peak = 0; return s; }
 
     // Klappt das Umstellen nicht, soll die Stimme trotzdem durchlaufen.
     string _lastBad = "";
@@ -226,11 +275,11 @@ sealed class SoundDesk : IDisposable
                 if (Default(en, DataFlow.Render) == cable.ID && (outs.FirstOrDefault(d => d.ID == _s.output) ?? outs.FirstOrDefault(d => !Cable(d))) is { } speaker) TryDefault(speaker.ID);
                 var src = Source(en, mics); string? def = Default(en, DataFlow.Capture);
                 if (src == null) { Stop(); _why = "kein Mikrofon"; return; }
-                if (def != (_s.board ? cmic.ID : src.ID)) { if (_s.board || def == cmic.ID) TryDefault(_s.board ? cmic.ID : src.ID); }
+                if (def != (Route ? cmic.ID : src.ID)) { if (Route || def == cmic.ID) TryDefault(Route ? cmic.ID : src.ID); }
                 // Wer den Treiber fest als Mikrofon gewählt hat, soll auch ohne Soundboard zu hören sein.
                 bool heard; try { heard = Listened(cmic); } catch (Exception e) when (e is COMException or NotImplementedException or InvalidCastException) { heard = true; }
-                if (heard) _listenUntil = Environment.TickCount64 + 10_000;
-                if (!_s.board && Environment.TickCount64 > _listenUntil) { Stop(); _why = "niemand hört über den Treiber zu"; return; }
+                _heard = heard; if (heard) _listenUntil = Environment.TickCount64 + 10_000;
+                if (!Route && Environment.TickCount64 > _listenUntil) { Stop(); _why = "niemand hört über den Treiber zu"; return; }
                 _why = "Stimme läuft durch";
                 if (_cap != null && _capId == src.ID && _through?.PlaybackState == PlaybackState.Playing) return;
                 Stop(); StartThrough(src.ID, cable.ID);
@@ -246,8 +295,19 @@ sealed class SoundDesk : IDisposable
         _cap = new WasapiCapture(en.GetDevice(mic), true, 20); _capId = mic;
         var buf = new BufferedWaveProvider(_cap.WaveFormat) { BufferDuration = TimeSpan.FromMilliseconds(600), DiscardOnBufferOverflow = true };
         // Zwei Geräte haben nie ganz genau dieselbe Uhr. Staut sich Ton an, lieber kurz verwerfen als immer später werden.
-        bool isFloat = _cap.WaveFormat.BitsPerSample == 32;
-        _cap.DataAvailable += (_, e) => { if (isFloat) foreach (float v in MemoryMarshal.Cast<byte, float>(e.Buffer.AsSpan(0, e.BytesRecorded))) _peak = Math.Max(_peak, Math.Abs(v)); if (buf.BufferedDuration.TotalMilliseconds > 180) buf.ClearBuffer(); buf.AddSamples(e.Buffer, 0, e.BytesRecorded); };
+        bool isFloat = _cap.WaveFormat.BitsPerSample == 32; int ch = _cap.WaveFormat.Channels; _float = isFloat; _rate = _cap.WaveFormat.SampleRate;
+        _voice = isFloat && _kind > 0 ? new Voice(_kind, _rate) : null;
+        _cap.DataAvailable += (_, e) =>
+        {
+            if (isFloat)
+            {
+                var s = MemoryMarshal.Cast<byte, float>(e.Buffer.AsSpan(0, e.BytesRecorded));
+                foreach (float v in s) _peak = Math.Max(_peak, Math.Abs(v));
+                _voice?.Process(s, ch);
+                if (_rec is { } r) for (int i = 0; i + ch <= s.Length && _recN < r.Length; i += ch) r[_recN++] = s[i];
+            }
+            if (buf.BufferedDuration.TotalMilliseconds > 180) buf.ClearBuffer(); buf.AddSamples(e.Buffer, 0, e.BytesRecorded);
+        };
         _through = new WasapiOut(en.GetDevice(cable), AudioClientShareMode.Shared, true, 30);
         _through.Init(buf); _cap.StartRecording(); _through.Play();
         Log.Write($"Soundboard: Mikrofon wird durchgeleitet, {_cap.WaveFormat}");

@@ -41,4 +41,4 @@ under(DO,{msgs:msgs,msgset:msgset,msgapp:msgapp,msgdel:function(i){if(MS)MS=i===
  lamphide:function(k){if(CFG.lamp.hide[k])delete CFG.lamp.hide[k];else CFG.lamp.hide[k]=1;save();closepop();lampDraw()}});
 var line1=window.onLine;window.onLine=function(k,v){if(k==='N')newMsg(v);else if(k==='M'){MS=v;msgDraw()}else if(k==='K'){LK=v;lampDraw();if(pop&&!drag)pop()}else line1(k,v)};
 var icon1=window.onIcon;window.onIcon=function(s){icon1(s);if(sheet&&sheet.k==='msgs')msgDraw()};
-var mhi=false;function mehr(){if(!mhi){mhi=true;send('notify '+(CFG.nt.on?1:0))}accuDraw()}
+var mhi=false;function mehr(){if(!mhi){mhi=true;send('notify '+(CFG.nt.on?1:0))}accuDraw();voiceDraw()}

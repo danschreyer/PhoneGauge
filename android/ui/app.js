@@ -13,7 +13,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',art:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:''},pet:{on:1,name:'Pixel'},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
+ look:{theme:'schwarz',art:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:''},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -175,6 +175,7 @@ function keys(d){CFG.keys.forEach(function(k,i){var e=$('key'+i);if(!e)return;va
   else if(k==='mute'){var al=all(d);c+=al?' on':d.mute||d.mic===false?' part':'';p=d.mute?'mute':d.mic===false?'micoff':'vol';n=al?(d.mic===false?'Alles aus':'Ton aus'):d.mute?'Mikro an':d.mic===false?'Mikro aus':'Stumm'}
   else if(k==='mic'){if(d.mic===false){c+=' on';p='micoff'}n=d.mic===false?'Mikro aus':has(d.mic)?'Mikro an':'Kein Mikro'}
   else if(k==='out'){if(d.mute){c+=' on';p='mute'}n=d.mute?'Ton aus':'Ton an'}
+  else if(k==='vflip'){var vk=voiceNow();if(vk)c+=' von';n=vk?VOICES[vk][0]:'Stimme'}
   else if(k==='volup'){n=has(volNow(d))?volNow(d)+' %':'Lauter'}
   e.className=c+(e._down?' down':'');e.querySelector('path').setAttribute('d',P[p]);txt(e.querySelector('span'),n)})}
 var ACTDO={};
@@ -277,7 +278,7 @@ function label(id,v){var lv=$('pbox').querySelector('[data-live="'+id+'"]');if(l
 var art='',posAt=0;
 function mpos(){var m=last&&last.media;return m&&has(m.pos)?held('seek',Math.min(m.dur,m.pos+(m.playing?(Date.now()-posAt)/1000:0))):0}
 function appRow(a){return '<div class="app" data-hold="appset:'+a.k+'" id="ar-'+a.k+'">'+ic(a.k,a.n)+'<div class="nm">'+esc(a.n)+'<div class="lv" data-lv="'+a.k+'"><b></b></div></div>'+slider('app:'+a.k)+'<div class="pc" id="pc-app:'+a.k+'" data-tap="appset:'+a.k+'"></div><div class="mu" data-tap="appmute:'+a.k+'"></div></div>'}
-function music(at){var ids='';open({k:'music',html:function(){return headBar('Musik und Ton','','<div class="ib" data-tap="lyrics">'+svg('text')+'</div><div class="ib" data-tap="devs">'+svg('phones')+'</div><div class="ib" data-tap="board">'+svg('pad')+'</div><div class="ib" data-tap="spot">'+svg('note')+'</div>')+
+function music(at){var ids='';open({k:'music',html:function(){return headBar('Musik und Ton','','<div class="ib" data-tap="lyrics">'+svg('text')+'</div><div class="ib" data-tap="devs">'+svg('phones')+'</div><div class="ib" data-tap="board">'+svg('pad')+'</div><div class="ib" data-tap="voices">'+svg('mask')+'</div><div class="ib" data-tap="spot">'+svg('note')+'</div>')+
   '<div class="body"><div id="ml"><div class="cover'+(art?' art':'')+'" id="mc" style="'+art+'">'+svg('note')+'<canvas id="mviz"></canvas></div><div class="t" id="mt"></div><div class="a" id="ma"></div><div style="display:flex;width:100%" id="mseek">'+slider('seek')+'</div><div class="tm" id="mtm"><span id="mp"></span><span id="md"></span></div><div class="kk"><div class="ib" data-tap="do:prev">'+svg('prev')+'</div><div class="ib main" data-tap="do:play" id="mplay"></div><div class="ib" data-tap="do:next">'+svg('next')+'</div></div></div>'+
   '<div class="card" style="padding:1rem .8rem;display:flex;flex-direction:column"><div class="app all" data-hold="volset"><div class="ic">'+svg('vol').replace('<svg','<svg style="width:2.4rem;fill:#ededee"')+'</div><div class="nm">Gesamt</div>'+slider('vol')+'<div class="pc" id="pc-vol" data-tap="volset"></div><div class="mu" id="mu-vol" data-tap="do:out"></div></div><div class="scroll" id="apps" style="flex:1;min-height:0"></div></div></div>'},
  draw:function(d){var m=d.media;txt($('mt'),m?esc(m.title):'Keine Musik');txt($('ma'),m?esc(m.artist+(m.album&&m.album!==m.title?' · '+m.album:'')):'Mit Start öffnet sich Spotify');txt($('mplay'),svg(m&&m.playing?'pause':'play'));

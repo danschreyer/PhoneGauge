@@ -127,6 +127,9 @@ sealed class TrayContext : ApplicationContext
             case "micdev": _desk.UseMic(a); SendDevices(); return true;
             case "micvol": _desk.MicVolume(a, n); return true;
             case "board": _desk.Board(n == 1); SendDevices(); return true;
+            case "voice": if (_desk.UseVoice(n) is { } no) Say(no); _tick.Set(); return true;
+            case "voiceflip": if (_desk.UseVoice(_desk.VoiceKind == n ? 0 : n) is { } not) Say(not); _tick.Set(); return true;
+            case "voicetest": _ = Task.Run(async () => { if (await _desk.Probe(Say) is { } why) Say(why); }); return true;
             case "soundvol": _desk.BoardVolume(n); return true;
             case "sounds": _server.Reply('G', JsonSerializer.Serialize(SoundDesk.Clips())); return true;
             case "sound": if (_desk.Play(a) is { } bad) Say(bad); return true;
@@ -171,7 +174,7 @@ sealed class TrayContext : ApplicationContext
                 var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
                 if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
                 _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
-                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat);
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat, _desk.VoiceKind, _desk.Heard);
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }

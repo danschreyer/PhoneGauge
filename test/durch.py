@@ -58,7 +58,7 @@ with sync_playwright() as p:
     for p in [0,9,1,2,3,4,5,6,7]:
         js("p=>_t.go(p,false)",p);data();wait(120);js("_t.run('settings')");data();wait(150);dicht(f"Einstellungen über Seite {p}","#track *,#track");js("_t.run('tohome')")
     # Alle großen Ansichten, dazu die vier äußersten Lagen gegen Einbrennen
-    V=["music","lyrics","board","timer","watch","weeks:act","wheel","luck:dice","luck:coin","msgs","lamps","met:fps","met:cl","met:ct","met:gl","met:gt","met:ru","grp:cpu","grp:disk","grp:fans","grp:fps","grp:gpu","grp:net","grp:phone","grp:pow","grp:ram","grp:sys"]
+    V=["music","voices","lyrics","board","timer","watch","weeks:act","wheel","luck:dice","luck:coin","msgs","lamps","met:fps","met:cl","met:ct","met:gl","met:gt","met:ru","grp:cpu","grp:disk","grp:fans","grp:fps","grp:gpu","grp:net","grp:phone","grp:pow","grp:ram","grp:sys"]
     for v in V:
         js("_t.go(0,false)");data();wait(60);js("v=>_t.run(v)",v)
         if v=="lamps": line("K",dict(set=True,err="",l=[dict(k="CCCC0001",n="Decke",on=True,v=50,dim=True,t=None,tmin=0,tmax=0,c=None,col=False,plug=False,gone=False)]))

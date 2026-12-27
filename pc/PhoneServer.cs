@@ -10,7 +10,7 @@ namespace A5Monitor;
 sealed class PhoneServer(string token, Action<string> onCommand) : IDisposable
 {
     public const int Port = 47800;
-    static readonly Regex Commands = new(@"^(play|next|prev|mute|mic|out|spotify|discord|vol \d{1,3}|step -?\d{1,2}|app [0-9A-F]{8} \d{1,3}|appmute [0-9A-F]{8}|seek \d{1,5}|jump -?\d{1,3}|hist|restore|lyrics|devices|outnext|apps|sounds|soundstop|soundfolder|cable|viz [0-2]|autopause [01]|board [01]|soundvol \d{1,3}|(outdev|micdev|run|appicon|sound) [0-9A-F]{8}|micvol [0-9A-F]{8} \d{1,3}|keys [a-z0-9+]{1,40}|(kill|close) [0-9A-F]{8}|notify [01]|toasts|toastclose \d{1,10}|lamps|lampsoff|lampsetup|lamp [0-9A-F]{8} [0-2]|lampdim [0-9A-F]{8} \d{1,3}|lampct [0-9A-F]{8} \d{4,5}|lampcol [0-9A-F]{8} [0-9A-F]{6}|backup [A-Za-z0-9+/=]{1,60000})$", RegexOptions.CultureInvariant);
+    static readonly Regex Commands = new(@"^(play|next|prev|mute|mic|out|spotify|discord|vol \d{1,3}|step -?\d{1,2}|app [0-9A-F]{8} \d{1,3}|appmute [0-9A-F]{8}|seek \d{1,5}|jump -?\d{1,3}|hist|restore|lyrics|devices|outnext|apps|sounds|soundstop|soundfolder|cable|viz [0-2]|autopause [01]|board [01]|voice \d{1,2}|voiceflip \d{1,2}|voicetest|soundvol \d{1,3}|(outdev|micdev|run|appicon|sound) [0-9A-F]{8}|micvol [0-9A-F]{8} \d{1,3}|keys [a-z0-9+]{1,40}|(kill|close) [0-9A-F]{8}|notify [01]|toasts|toastclose \d{1,10}|lamps|lampsoff|lampsetup|lamp [0-9A-F]{8} [0-2]|lampdim [0-9A-F]{8} \d{1,3}|lampct [0-9A-F]{8} \d{4,5}|lampcol [0-9A-F]{8} [0-9A-F]{6}|backup [A-Za-z0-9+/=]{1,60000})$", RegexOptions.CultureInvariant);
 
     sealed class Client(TcpClient tcp) { public readonly TcpClient Tcp = tcp; public int Art = -1; public readonly HashSet<string> Icons = []; }
     readonly List<Client> _clients = [];
