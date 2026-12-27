@@ -73,6 +73,19 @@ static void MixerTest() {
   Feed2("chrome.exe", 3, 30); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 29 and <= 31), "ohne dwm zählt das Programm mit den meisten Bildern");
   w.DesktopPids = [5]; Feed2("<unknown>", 5, 20); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 19 and <= 21), "dwm über die Nummer erkannt");
   Feed2("PEAK.exe", 9, 55); Ok(w.ReadShown(9, 60, 110.6)!.v.All(x => x is >= 54 and <= 56) && w.Read(9, 110) is { game: "PEAK" }, "Vulkan-Spiel"); Console.WriteLine(w.Describe(110));
+  // Ausgang der Grafikkarte: Anzeigezeiten je Monitor, Uhr von Windows, Zeilen bis 1 s verspätet
+  var g = new FrameStats(); g.Line("Application,ProcessID,SwapChainAddress,VidPnSourceId,LayerIndex,PresentMode,TimeInQPC,MsBetweenPresents,MsUntilDisplayed", 0); double q0 = 5000, F = System.Diagnostics.Stopwatch.Frequency;
+  void Out(string app, int pid, int src, string mode, double rate, double from, double to, string until = "10") { for (double x = from; x < to; x += 1 / rate) g.Line(FormattableString.Invariant($"{app},{pid},0x{src},{src},0,{mode},{(long)((q0 + x) * F)},{1000 / rate},{until}"), q0 + Math.Ceiling(x)); }
+  string V(Shown? x) => x == null ? "null" : string.Join(" ", x.v) + (x.g ? " Spiel" : "");
+  Out("dwm.exe", 5, 0, "Hardware: Legacy Flip", 2, 0, 10); var r = g.ReadShown(9, 60, q0 + 10.5); Ok(r!.v.All(x => x == 0) && !r.g, "blinkender Cursor: Bild steht " + V(r));
+  Out("chrome.exe", 77, 0, "Hardware Composed: Independent Flip", 30, 0, 10); r = g.ReadShown(3, 60, q0 + 10.5); Ok(r!.v.All(x => x is >= 29 and <= 31), "Video vom Unterprozess am Fenster vorbei " + V(r));
+  Out("dwm.exe", 5, 1, "Hardware: Legacy Flip", 60, 8, 8.4); r = g.ReadShown(3, 60, q0 + 10.5); Ok(r!.v[^1] is >= 58 and <= 60 && r.v[0] is >= 29 and <= 31, "kurz gescrollt am zweiten Monitor " + V(r));
+  Out("bg.exe", 8, 0, "Composed: Flip", 200, 0, 10); Out("alt.exe", 11, 0, "Hardware: Independent Flip", 50, 0, 10, "NA"); r = g.ReadShown(3, 60, q0 + 9.5); Ok(r!.v.All(x => x <= 60) && r.v[0] is >= 29 and <= 31, "Verdecktes und nie Gezeigtes zählt nicht " + V(r));
+  Out("spiel.exe", 9, 0, "Hardware: Independent Flip", 144, 0, 10); r = g.ReadShown(9, 60, q0 + 10.5); Ok(r!.g && r.v.All(x => x is >= 143 and <= 145), "Spiel " + V(r));
+  r = g.ReadShown(9, 60, q0 + 20); Ok(!r!.g && r.v.All(x => x == 0), "danach Stillstand"); Console.WriteLine(g.Describe(q0 + 10.5));
+  // zwei Uhren, die auseinanderlaufen
+  var dr = new FrameStats(); dr.Line("Application,ProcessID,SwapChainAddress,VidPnSourceId,LayerIndex,PresentMode,TimeInMs,MsBetweenPresents,MsUntilDisplayed", 0);
+  for (int i = 0; i < 60 * 600; i++) { double x = i / 60d; dr.Line(FormattableString.Invariant($"dwm.exe,5,0x0,0,0,Hardware: Legacy Flip,{x * 995},16.7,10"), 100 + Math.Ceiling(x)); } r = dr.ReadShown(3, 60, 700); Ok(r!.v.All(x => x is >= 58 and <= 60), "Uhren laufen auseinander " + V(r));
   // adb
   var d = Phone.ParseDevices("* daemon started successfully\r\nList of devices attached\r\n52003abc\tdevice\r\nxyz\tunauthorized\r\n\r\n"); Ok(d.Count == 2 && d[0] == ("52003abc", "device") && d[1].state == "unauthorized", "Geräteliste");
   // Claude: nur die eigene Statuszeile verschwindet

@@ -190,7 +190,7 @@ sealed class TrayContext : ApplicationContext
                     _lastMedia = media;
                     var t = DateTime.Now;
                     int? hz = FpsMeter.MonitorHz();
-                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(hz), fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
+                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, _fps.ReadShown(), fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
                     _server.Send(json, _media.Art, _media.ArtVersion, AppInfo.Icons());
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.

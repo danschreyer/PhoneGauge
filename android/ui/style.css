@@ -132,3 +132,5 @@ svg{display:block}
 .hint{color:var(--ink3);font-size:1.7rem;padding:.8rem 0;line-height:1.35}
 #toast{position:absolute;left:50%;bottom:4rem;transform:translate(-50%,2rem);background:var(--ink);color:#111;font-size:1.9rem;padding:1.2rem 2.2rem;border-radius:1.4rem;opacity:0;transition:opacity .25s,transform .25s;z-index:9;pointer-events:none;max-width:80rem;text-align:center}#toast.in{opacity:1;transform:translate(-50%,0)}
 #off{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:20}
+
+#fpsb{transition:opacity .4s}#fpsb.still{opacity:.55}

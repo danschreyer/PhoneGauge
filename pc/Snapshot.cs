@@ -6,7 +6,7 @@ namespace A5Monitor;
 // Die Kurznamen sind die Felder, die die Handy-Seite erwartet.
 record Fps(double v, double avg, double low, int stut, string game, int pid = 0, string k = "");
 /// <summary>v: Bilder je Sekunde, s: Ruckler im Spiel, beides je Viertelsekunde.</summary>
-record Shown(long n, int[] v, int[]? s = null);
+record Shown(long n, int[] v, int[]? s = null, bool g = false);
 record Cpu(string name, double? load, double? temp, double? clock, double? power, double[] cores);
 record Gpu(string name, double? load, double? temp, double? hot, double? clock, double? power, double? vu, double? vt);
 record Ram(double used, double total, double? temp);
