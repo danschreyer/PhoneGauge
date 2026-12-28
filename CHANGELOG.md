@@ -1,12 +1,14 @@
 # Versionen
 
-Die Dateien zu jeder Version liegen unter [Releases](https://github.com/danschreyer/PhoneGauge/releases). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm.
+Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
 ## 3.1 (28. Dezember 2026)
 
 - Eigene Tastatur in der App statt der vom Handy
 - In jedem Fenster ein Pfeil, der genau einen Schritt zurückgeht
 - Angefangene Eingaben gehen nicht mehr verloren
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/a4f33f2669af1048f0b4ec73dc346119f8733b2c)
 
 ## 3.0 (28. Dezember 2026)
 
@@ -15,10 +17,14 @@ Die Dateien zu jeder Version liegen unter [Releases](https://github.com/danschre
 - Einrichtung mit Bildern, auch für andere Android-Handys ab Android 5
 - Treiber werden beim Hersteller geladen
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/08edd1f3db80b5afbbd60bb345fa1aa0f0d18190)
+
 ## 2.5.1 (27. Dezember 2026)
 
 - Der Hintergrund bewegt sich ruhig wie eine Lavalampe
 - Kleines rotes Mikrofon, wenn das Handy zuhört
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/5254a298a2ac5c587f31788a430b4195fe471235)
 
 ## 2.5 (27. Dezember 2026)
 
@@ -27,26 +33,38 @@ Die Dateien zu jeder Version liegen unter [Releases](https://github.com/danschre
 - Trinkerinnerung als Wasserglas über den ganzen Bildschirm
 - Braucht viel weniger Prozessorleistung
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/9319a0ed793200cb7e612032a2c90fad59ddf411)
+
 ## 2.4 (27. Dezember 2026)
 
 - Stimmverzerrer
 - Das Haustier Pixel kann mehr
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/b16d7a52cdce39725d565c733ce72f9b859655ee)
+
 ## 2.3.4 (27. Dezember 2026)
 
 - FPS werden dort gezählt, wo das Bild am Monitor ankommt
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/3df8a6dc33d5fab4e84bc6a46c5710dada720295)
 
 ## 2.3.3 (27. Dezember 2026)
 
 - Die Bögen der Startseite scheinen nicht mehr durch die Einstellungen
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/2a522c9941d4e2ced3cfda58ba72c9285fc95bf6)
+
 ## 2.3.2 (27. Dezember 2026)
 
 - Einstellungen über das Zahnrad, zurück über das Haus an derselben Stelle
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/50ec9a64209d2c3b759dafa2a432437646ffc4d6)
+
 ## 2.3.1 (27. Dezember 2026)
 
 - Die eigene Stimme kommt auch an, wenn das Soundboard für Freunde aus ist
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/20f70cbd1d2af0797b47b7bfbdfd10bd56146189)
 
 ## 2.3 (27. Dezember 2026)
 
@@ -54,11 +72,15 @@ Die Dateien zu jeder Version liegen unter [Releases](https://github.com/danschre
 - Lampen über Home Assistant
 - Akkustand von Bluetooth-Geräten
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/6e9a1abe11a33000b8eb402a74352f7a930e967c)
+
 ## 2.2 (27. Dezember 2026)
 
 - Songtexte, tanzende Balken und Pegel für jedes Programm
 - Soundboard, auch über das Mikrofon
 - Seite mit eigenen Tasten, Bildschirmfoto
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/77071834dcf2f45b4c1514a39c48622217c91170)
 
 ## 2.1 (27. Dezember 2026)
 
@@ -66,10 +88,14 @@ Die Dateien zu jeder Version liegen unter [Releases](https://github.com/danschre
 - Berichte nach dem Spiel, Spielzeit und Rekorde
 - Netz, Strom, Wecker, Timer und das Haustier
 
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/dcfd37df988e63d6dbef59aa0b4c7cc5ea30d1c4)
+
 ## 2.0.1 (27. Dezember 2026)
 
 - Überlappende Liste der größten Verbraucher behoben
 - Lüfter ohne Drehzahl zeigen „kein Signal“
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/6bf56477cb80732ac86a8d49ffac8b8f119b9105)
 
 ## 2.0 (27. Dezember 2026)
 
