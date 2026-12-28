@@ -2,6 +2,15 @@
 
 Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
+## 3.4 (28. Dezember 2026)
+
+- Home Assistant mit Geräten, Heizung, Rollos, Medien, Szenen und Favoriten
+- Lampen mit Farbring, dazu ein Ring für warmes bis kaltes Weiß
+- Strom mit wählbarer Quelle: von sechs Stunden bis insgesamt, in kWh, Watt und Kosten
+- Mehr Werte auf der Startseite: Temperatur im Kreis, ein Zusatzfeld darunter, eigene Kacheln und Werte in der oberen Leiste. Ohne Änderung bleibt alles wie bisher
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/9296651f1ce94d4285143b32d2f514a3aedc70c1)
+
 ## 3.3 (28. Dezember 2026)
 
 - Zwölf Hintergründe zur Auswahl oder ein eigenes Bild, mit Farbe, Stärke und Tempo zum Einstellen
