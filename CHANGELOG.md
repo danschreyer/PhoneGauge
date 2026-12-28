@@ -2,6 +2,17 @@
 
 Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
+## 3.2 (28. Dezember 2026)
+
+Kleine Änderung.
+
+- Spielzeit zwischen „Alles“ und „Nur Spiele“ umschalten
+- In der Einrichtung zwischen „Volle Anzeige“ und „Handy schonen“ wählen
+- Das Handy zeigt unter „Effekte“, wie viel das Programm am PC braucht
+- Auch ein normal benutztes Handy geht: Nach einem Anruf oder dem Verlassen der App drängt sich die Anzeige nicht mehr vor
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/47c0d4938cfbe0568226ebd54cd3c117a53ca712)
+
 ## 3.1 (28. Dezember 2026)
 
 - Eigene Tastatur in der App statt der vom Handy
