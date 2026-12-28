@@ -14,8 +14,8 @@ function buzz(){if(window.A5&&A5.buzz)A5.buzz()}
 /* ---------- Einstellungen, liegen am Handy ---------- */
 var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',WHITE='#ededee',COLORS=[BLUE,GREEN,VIOL,ORNG,PINK,WHITE];
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
- tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
- keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
+ tile:{fps:{c:WHITE,every:2,span:20,sub2:''},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85,pos:'',sub2:''},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83,pos:'',sub2:''},ram:{c:VIOL,style:'ring',sub:'ru',pos:'',sub2:''},vram:{c:ORNG,style:'ring',sub:'gv',pos:'',sub2:''},clock:{c:WHITE,sub2:''},strom:{c:ORNG},v0:{c:BLUE,m:[],n:'',style:'ring'},v1:{c:GREEN,m:[],n:'',style:'ring'},v2:{c:VIOL,m:[],n:'',style:'ring'},v3:{c:ORNG,m:[],n:'',style:'ring'}},ha:{n:{},u:{},fav:[]},pow:{e:'',p:'',n:'',g:'',pr:''},
+ keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1,x:[]},hide:{},names:{},bright:0,home:90,song:1,
  look:{theme:'schwarz',bg:'lava',bgc:'auto',bgs:2,bgv:2,font:'',eck:'',kart:'',uhr:'',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],gall:0,eco:0,ecot:0,off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
@@ -57,7 +57,7 @@ met('gc','gpu','Takt','MHz',0,sub('gpu','clock'));met('gp','gpu','Verbrauch','W'
 met('ru','ram','Belegt','GB',1,sub('ram','used'));met('rl','ram','Anteil','%',0,function(d){return d.ram?100*d.ram.used/d.ram.total:null},0,100);met('rt','ram','Temperatur','°C',0,sub('ram','temp'),20,90);
 var PH=null;met('pb','phone','Akku','%',0,function(){return PH&&PH.p},0,100);met('pt','phone','Temperatur','°C',0,function(){return PH&&PH.t},15,50);
 function xt(k){return function(d){return d.x?d.x[k]:null}}
-met('nd','net','Download','Mbit/s',1,xt('dn'));met('nu','net','Upload','Mbit/s',1,xt('up'));met('np','net','Ping','ms',0,function(d){return d.x&&d.x.ping>=0?d.x.ping:null});met('pw','pow','Verbrauch','W',0,xt('w'));
+met('nd','net','Download','Mbit/s',1,xt('dn'));met('nu','net','Upload','Mbit/s',1,xt('up'));met('np','net','Ping','ms',0,function(d){return d.x&&d.x.ping>=0?d.x.ping:null});met('pw','pow','Verbrauch','W',0,function(d){return powNow(d)});
 met('vm','sys','Speicher belegt','GB',1,sub('ram','used'));
 function avg(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return a.length?s/a.length:null}
 function fanName(f){return CFG.names['f:'+f.k]||f.n}
@@ -81,8 +81,8 @@ function nice(v){var p=Math.pow(10,Math.floor(Math.log(Math.max(v,1e-6))/Math.LN
 // o: ids, cols, span in Sekunden, back = Abstand zur Gegenwart, cur = Sekunde unter dem Finger
 function chart(c,o){var x=fit(c);if(!x)return;var u=rem(),L=(has(o.pad)?o.pad:5)*u,B=o.axis?2.8*u:.8*u,W=x.w-L-(o.right||0)*u,H=x.h-B-u,end=(Date.now()-T0)/1000-1-(o.back||0),beg=end-o.span,i,k;
  var m0=M[o.ids[0]],lo=m0.lo,hi=m0.hi,step=Math.max(1,Math.floor(o.span/(W*.8)));
- if(!has(hi)){hi=0;for(k=0;k<o.ids.length;k++)for(i=Math.floor(beg);i<=end;i+=1){var q=val(M[o.ids[k]],i);if(q>hi)hi=q}hi=nice(Math.max(hi*1.08,m0.d?1:10));lo=0;
-  if(c._hi&&Math.abs(c._hi-hi)>.001&&c._id===o.ids[0]){c._hi+=(hi-c._hi)*.18;if(Math.abs(c._hi-hi)<hi*.01)c._hi=hi;hi=c._hi}else c._hi=hi;c._id=o.ids[0]}
+ if(!has(hi)){hi=0;for(k=0;k<o.ids.length;k++)for(i=Math.floor(beg);i<=end;i+=1){var q=val(M[o.ids[k]],i);if(q>hi)hi=q}var top=hi*1.03;hi=nice(Math.max(hi*1.08,m0.d?1:10));lo=0;
+  if(c._hi&&Math.abs(c._hi-hi)>.001&&c._id===o.ids[0]){c._hi=Math.max(top,c._hi+(hi-c._hi)*.18);if(Math.abs(c._hi-hi)<hi*.01)c._hi=hi;hi=c._hi}else c._hi=hi;c._id=o.ids[0]}
  function X(t){return L+W*(t-beg)/o.span}function Y(v){return u+H-H*(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)}
  x.font=1.6*u+'px Roboto,sans-serif';x.textBaseline='middle';
  for(i=0;i<=4;i++){var gv=lo+(hi-lo)*i/4,y=u+H-H*i/4;x.strokeStyle=GRID;x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(L+W,y);x.stroke();if(L){x.fillStyle='#8f8f96';x.textAlign='right';x.fillText(num(gv,hi-lo<8?1:0),L-u,y)}}
@@ -142,35 +142,36 @@ var ICON={};
 function ic(k,n){return '<div class="ic'+(ICON[k]?' has" style="background-image:url(data:image/png;base64,'+ICON[k]+')"></div>':'">'+esc(n.charAt(0).toUpperCase())+'</div>')}
 
 /* ---------- Startseite ---------- */
-var TILES={fps:'FPS',cpu:'CPU',gpu:'GPU',ram:'RAM',vram:'Grafikspeicher',fans:'Lüfter',clock:'Uhr',none:'Nichts'};
-var RING={cpu:'cl',gpu:'gl',ram:'rl',vram:'vl'},TGRP={fps:'fps',cpu:'cpu',gpu:'gpu',ram:'ram',vram:'gpu',fans:'fans',clock:'sys'};
+var TILES={fps:'FPS',cpu:'CPU',gpu:'GPU',ram:'RAM',vram:'Grafikspeicher',fans:'Lüfter',clock:'Uhr',strom:'Strom',v0:'Eigene Werte 1',v1:'Eigene Werte 2',v2:'Eigene Werte 3',v3:'Eigene Werte 4',none:'Nichts'};
+var RING={cpu:'cl',gpu:'gl',ram:'rl',vram:'vl'},TGRP={fps:'fps',cpu:'cpu',gpu:'gpu',ram:'ram',vram:'gpu',fans:'fans',clock:'sys',strom:'pow'};
 var SUBS={cpu:['ct','cc','cp'],gpu:['gt','gh','gc','gp','gv'],ram:['ru','rt'],vram:['gv','gt']};
 function tileVal(t,d){return t==='vram'?(d.gpu&&d.gpu.vt?100*d.gpu.vu/d.gpu.vt:null):M[RING[t]].get(d)}
 function arc(share){var a0=135,a=a0+270*Math.max(0,Math.min(1,share)),r=44,R=Math.PI/180;function Q(x){return (50+r*Math.cos(x*R)).toFixed(2)+' '+(50+r*Math.sin(x*R)).toFixed(2)}
  return 'M'+Q(a0)+'A'+r+' '+r+' 0 '+(a-a0>180?1:0)+' 1 '+Q(a)}
 function buildHome(){S={};calmV=null;var h='';CFG.tiles.forEach(function(t,i){if(t==='none')return;var a=' data-tap="tile:'+i+'" data-hold="tileset:'+i+'"',o=CFG.tile[t];
-  if(t==='fps')h+='<div class="card tile wide"'+a+'><h2>FPS<small id="fpsg"></small></h2><div class="big num" id="fpsb"><span id="fpsn"></span><small id="fpsu"></small></div><canvas id="live"></canvas><div class="foot"><span id="lspan">letzte '+(o.span<60?o.span+' Sekunden':'Minute')+'</span><span id="brake"></span></div></div>';
+  if(t==='fps')h+='<div class="card tile wide'+(o.sub2?' fuss':'')+'"'+a+'><h2>FPS<small id="fpsg"></small></h2><div class="big num" id="fpsb"><span id="fpsn"></span><small id="fpsu"></small></div><canvas id="live"></canvas><div class="foot"><span id="lspan">letzte '+(o.span<60?o.span+' Sekunden':'Minute')+'</span><span id="brake"></span></div>'+xval(t)+'</div>';
+  else if(t==='strom')h+=stromHtml(i,a);else if(own(t))h+=ownHtml(t,i,a);
   else if(t==='fans')h+='<div class="card tile"'+a+'><h2>Lüfter</h2><div class="rows" id="tfans"></div></div>';
-  else if(t==='clock')h+='<div class="card tile"'+a+'><div class="big clk" id="tclk"></div><div class="clkd" id="tclkd"></div></div>';
-  else if(o.style==='line')h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><div class="big num"><span id="tv'+i+'"></span></div><canvas id="tc'+i+'"></canvas><div class="foot"><span id="ts'+i+'"></span></div></div>';
-  else h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><svg class="ring" viewBox="0 0 100 100"><path fill="none" stroke="'+GRID+'" stroke-width="8" stroke-linecap="round" d="'+arc(1)+'"/><path id="tr'+i+'" fill="none" stroke="'+tint(o.c)+'" stroke-width="8" stroke-linecap="round"/></svg><div class="big mid" id="tv'+i+'"></div><div class="low" id="ts'+i+'"></div></div>'});
+  else if(t==='clock')h+='<div class="card tile"'+a+'><div class="big clk" id="tclk"></div><div class="clkd" id="tclkd"></div>'+xval(t)+'</div>';
+  else if(o.style==='line')h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><div class="big num"><span id="tv'+i+'"></span></div><canvas id="tc'+i+'"></canvas><div class="foot"><span id="ts'+i+'"></span></div>'+xval(t)+'</div>';
+  else h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><svg class="ring" viewBox="0 0 100 100"><path fill="none" stroke="'+GRID+'" stroke-width="8" stroke-linecap="round" d="'+arc(1)+'"/><path id="tr'+i+'" fill="none" stroke="'+tint(o.c)+'" stroke-width="8" stroke-linecap="round"/></svg><div class="big mid" id="tv'+i+'"></div><div class="low" id="ts'+i+'"></div>'+xval(t)+'</div>'});barHtml();
  $('tiles').innerHTML=h;$('keys').innerHTML=CFG.keys.map(function(k,i){return k==='none'?'':'<div class="key'+(k==='play'?' main':'')+(i===3?' gap':'')+'" id="key'+i+'" data-tap="key:'+i+'" data-hold="keyset:'+i+'"><svg viewBox="0 0 24 24"><path/></svg><span></span></div>'}).join('');
  $('song').style.display=CFG.song?'':'none';$('keys').style.flex=CFG.song?'':'1';[].forEach.call($('keys').children,function(e){e.style.flex=CFG.song?'':'1'});
  ['date','up','phone'].forEach(function(k){$(k).style.display=CFG.bar[k]?'':'none'})}
 function subText(id,d,x){var m=M[id],v=has(x)?x:m.get(d);if(!has(v))return '';if(id==='ru')return num(v,1)+'<small> von '+num(d.ram.total)+' GB</small>';if(id==='gv')return num(v,1)+'<small> von '+num(d.gpu.vt)+' GB</small>';return num(v,m.d)+' '+m.u}
 function home(d){CFG.tiles.forEach(function(t,i){
-  if(t==='none')return;if(t==='fps'){calmText(d);var bk=brake(d,1);txt($('brake'),bk);$('lspan').style.display=bk?'none':'';if(!d.shown)odo($('fpsn'),d.fps?d.fps.v:null);return}
+  if(t==='none')return;xdraw(t,d);if(t==='strom'){stromTile(i,d);return}if(own(t)){ownDraw(t,i,d);return}if(t==='fps'){calmText(d);var bk=brake(d,1);txt($('brake'),bk);$('lspan').style.display=bk?'none':'';if(!d.shown)odo($('fpsn'),d.fps?d.fps.v:null);return}
   if(t==='fans'){txt($('tfans'),(d.fans||[]).slice(0,4).map(function(f){return '<div class="row" style="display:block;padding:.7rem 0"><div class="sub">'+esc(fanName(f))+'</div><div style="font-size:2.6rem">'+fanText(f)+'</div></div>'}).join('')||'<div class="sub">Kein Lüfterwert</div>');return}
   if(t==='clock'){txt($('tclk'),hhmm(d.clock));txt($('tclkd'),d.date);return}
-  var o=CFG.tile[t],v=tileVal(t,d),cl='card tile',lc='low',ar='',tv=t==='cpu'?M.ct.get(d):t==='gpu'?M.gt.get(d):null;
+  var o=CFG.tile[t],v=tileVal(t,d),cl='card tile'+(o.style==='line'?o.sub2?' fuss':'':(o.pos?' mitte':'')+(o.sub2?' zwei':'')),lc='low',ar='',tv=t==='cpu'?M.ct.get(d):t==='gpu'?M.gt.get(d):null;
   if(o.warn&&has(tv)){if(tv>=o.warn+10){cl+=' critc';lc+=' crit';ar=' <small>▲ zu heiß</small>'}else if(tv>=o.warn){cl+=' hotc';lc+=' hot';ar=' <small>▲ heiß</small>'}}
   $('t'+i).className=cl+($('t'+i)._down?' down':'');
   glide('t'+i,v,function(x){if(o.style==='line')return;var p=$('tr'+i);if(!p)return;p.setAttribute('d',arc((x||0)/100));p.setAttribute('stroke',tint(o.c));p.style.visibility=x>=.5?'':'hidden';txt($('tv'+i),x===null?'–':Math.round(x)+'<small> %</small>')});
   if(o.style==='line'){if(!$('tv'+i)._o)$('tv'+i).insertAdjacentHTML('afterend','<small>%</small>');odo($('tv'+i),v);if(M[RING[t]])chart($('tc'+i),{ids:[RING[t]],cols:[tint(o.c)],span:60,pad:0,fill:1});else chart($('tc'+i),{ids:['gv'],cols:[tint(o.c)],span:60,pad:0,fill:1})}
   else $('ts'+i).className=lc;
   // Ist es zu heiß, zählt nur noch die Temperatur.
-  var sb=ar?(t==='cpu'?'ct':'gt'):o.sub;glide('ts'+i+sb,M[sb].get(d),function(x){txt($('ts'+i),x===null?'<small>kein Fühler</small>':subText(sb,d,x)+ar)})});
- song(d);keys(d)}
+  var sb=ar?(t==='cpu'?'ct':'gt'):o.sub;showVal('ts'+i+sb,sb,d,function(h){txt($('ts'+i),h===null?'<small>'+(sb.slice(1)==='t'?'kein Fühler':'–')+'</small>':h+ar)})});
+ barDraw();song(d);keys(d)}
 function song(d){var m=d.media;txt($('title'),m?esc(m.title):'Keine Musik');txt($('artist'),m?esc(m.artist):'Tippen für die Tonzentrale');$('songp').style.width=m&&m.dur?100*m.pos/m.dur+'%':0}
 function all(d){return d.mute&&d.mic!==true}
 var ACT={prev:['Zurück','prev'],play:['Start und Pause','play'],next:['Weiter','next'],mute:['Alles stumm','vol'],mic:['Nur Mikrofon','mic'],out:['Nur Ton','vol'],voldown:['Leiser','minus'],volup:['Lauter','plus'],mixer:['Tonzentrale','mixer'],jumpb:['10 Sek. zurück','back10'],jumpf:['10 Sek. vor','fwd10'],spotify:['Spotify','note'],discord:['Discord','chat'],none:['Leer','x']};
@@ -239,8 +240,8 @@ var RNG=[[60,'1 Min'],[300,'5 Min'],[600,'10 Min'],[1800,'30 Min'],[7200,'2 Std'
 function col(g){return g==='net'?BLUE:g==='pow'?ORNG:g==='fps'?CFG.tile.fps.c:g==='gpu'?CFG.tile.gpu.c:g==='ram'||g==='sys'?CFG.tile.ram.c:g==='cpu'?CFG.tile.cpu.c:ORNG}
 function detail(id,at){var g=M[id].g,gr=G[g];V={id:id,span:V&&V.g===g?V.span:300,back:0,cur:null,g:g};
  var info=g==='cpu'?last&&last.cpu&&last.cpu.name:g==='gpu'?last&&last.gpu&&last.gpu.name:g==='sys'?'PC läuft seit '+dur(last?last.up:0):g==='ram'&&last&&last.ram?num(last.ram.total)+' GB eingebaut':'';
- var v=V;open({k:'detail',re:function(){detail(v.id)},html:function(){var ms=gr.m.filter(function(m){return M[m].h||m===id||g==='fans'});
-  return headBar(gr.n,esc(info||''),TGRP[g]||g==='cpu'?'<div class="ib" data-tap="groupset:'+g+'">'+svg('tune')+'</div>':'')+(ms.length>1?'<div class="chips" id="chips">'+ms.map(function(m){return '<div class="chip" id="cp-'+m+'" data-tap="sel:'+m+'"'+(g==='fans'?' data-hold="fanset:'+m.slice(2)+'"':'')+'><span>'+esc(M[m].n)+'</span><b></b></div>'}).join('')+'</div>':'')+
+ var v=V;open({k:'detail',re:function(){detail(v.id)},html:function(){var ms=gr.m.filter(function(m){return g==='ha'?m===id:M[m].h||m===id||g==='fans'});
+  return headBar(g==='ha'?esc(haName(id.slice(2))):gr.n,esc(info||''),TGRP[g]||g==='cpu'?'<div class="ib" data-tap="groupset:'+g+'">'+svg('tune')+'</div>':'')+(ms.length>1?'<div class="chips" id="chips">'+ms.map(function(m){return '<div class="chip" id="cp-'+m+'" data-tap="sel:'+m+'"'+(g==='fans'?' data-hold="fanset:'+m.slice(2)+'"':'')+'><span>'+esc(M[m].n)+'</span><b></b></div>'}).join('')+'</div>':'')+
    '<div class="body"><div class="card zoom" id="zoom"><div class="stats" id="zst"></div><div class="rng">'+RNG.map(function(r){return '<div data-tap="rng:'+r[0]+'" id="r'+r[0]+'">'+r[1]+'</div>'}).join('')+'</div><canvas id="zc"></canvas></div><div class="card side" id="side"></div></div>'},
   ready:function(){SIDE[g]&&SIDE[g].build&&($('side').innerHTML=SIDE[g].build());if(!SIDE[g])$('side').style.display='none'},
   draw:function(d){gr.m.forEach(function(m){var e=$('cp-'+m);if(!e)return;e.className='chip'+(m===V.id?' on':'')+(e._down?' down':'');e.style.borderColor=m===V.id?col(g):'transparent';txt(e.firstChild,esc(M[m].n));glide('cp-'+m,M[m].get(d),function(x){txt(e.lastChild,x===null?'–':num(x,M[m].d)+'<small> '+M[m].u+'</small>')})});
@@ -313,8 +314,8 @@ function pick(path,vals,cur){return vals.map(function(v){return opt(v[1],'set:'+
 function colors(t){return COLORS.map(function(c){return '<div class="sw'+(CFG.tile[t].c===c?' on':'')+'" style="background:'+c+'" data-tap="set:tile.'+t+'.c='+c+'"></div>'}).join('')}
 function put(s){touched=Date.now();var i=s.indexOf('='),p=s.slice(0,i).split('.'),v=s.slice(i+1),o=CFG,k;for(i=0;i<p.length-1;i++)o=o[p[i]];k=p[p.length-1];o[k]=/^-?\d+$/.test(v)?+v:v;if(p[0]==='nt'){send('notify '+(CFG.nt.on?1:0));if(p[1]==='on'&&sheet&&sheet.k==='msgs'){MS=undefined;send('toasts')}msgDraw();badge()}if(p[0]==='lamp')lampDraw();if(p[0]==='look')dress();if(p[0]==='autopause')send('autopause '+(CFG.autopause?1:0));changed()}
 function changed(){save();ecoSet();buildHome();buildPages();if(pop)pop();if(last){if(sheet){if(sheet.k==='detail'){$('side').innerHTML='';sheet.ready()}sheet.draw(last)}render(last)}}
-function look(t){var o=CFG.tile[t],h='';if(!o)return '';if(o.style)h+=set('Aussehen',pick('tile.'+t+'.style',[['ring','Kreis'],['line','Zahl mit Verlauf']],o.style));
- if(SUBS[t])h+=set('Darunter steht',pick('tile.'+t+'.sub',SUBS[t].filter(function(m){return M[m].h||m===o.sub}).map(function(m){return[m,m==='ru'||m==='gv'?'Belegter Speicher':M[m].n]}),o.sub));
+function look(t){var o=CFG.tile[t],h='';if(!o)return '';if(own(t))return ownRows(t)+set('Farbe',colors(t));if(o.style)h+=set('Aussehen',pick('tile.'+t+'.style',[['ring','Kreis'],['line','Zahl mit Verlauf']],o.style));
+ if(SUBS[t])h+=(o.style==='ring'?set('Zweiter Wert steht',pick('tile.'+t+'.pos',[['','Unter dem Kreis'],['mitte','Im Kreis']],o.pos)):'')+set('Zweiter Wert',pick('tile.'+t+'.sub',SUBS[t].filter(function(m){return M[m].h||m===o.sub}).map(function(m){return[m,m==='ru'||m==='gv'?'Belegter Speicher':M[m].n]}),o.sub)+(SUBS[t].indexOf(o.sub)<0?opt(esc(mname(o.sub)),'nothing','',true):'')+opt('Anderer Wert …','subpick:'+t+':sub'));if(o.sub2!==undefined)h+=xrow(t);
  if(t==='fps')h+=set('Zahl wechselt',pick('tile.fps.every',[[1,'jede Sekunde'],[2,'alle 2'],[3,'alle 3'],[5,'alle 5 Sekunden']],o.every))+set('Graph zeigt',pick('tile.fps.span',[[10,'10 Sekunden'],[20,'20 Sekunden'],[30,'30 Sekunden'],[60,'1 Minute']],o.span));
  if(o.warn)h+=set('Warnen ab',opt('−','set:tile.'+t+'.warn='+Math.max(50,o.warn-1))+'<span style="width:9rem;text-align:center;margin-right:.8rem">'+o.warn+' °C</span>'+opt('+','set:tile.'+t+'.warn='+Math.min(100,o.warn+1)));
  return h+set('Farbe',colors(t))}
@@ -325,7 +326,7 @@ function appset(k){var a=appOf(k);if(!a)return;popup(esc(a.n),function(){var id=
   set('Schrittweite',pick('step',[[1,'1 %'],[2,'2 %'],[5,'5 %'],[10,'10 %'],[20,'20 %']],CFG.step))+'<div class="hint">'+(a.max>=200?'Über 100 % wird der PC lauter und alle anderen Programme im selben Maß leiser gestellt.':a.max>100?'Im Moment sind höchstens '+a.max+' % möglich, weil der PC schon recht laut ist.':'Im Moment sind höchstens 100 % möglich.')+'</div>'})}
 function appgo(k,v){var a=appOf(k);if(!a)return;v=Math.max(0,Math.min(200,v));sl('app:'+k).set(v);sl('app:'+k).done(v);sync('app:'+k,v);var e=$('pbox').querySelector('[data-live]');if(e)txt(e,v+' %')}
 function yes(p,on){return pick(p,[[1,'Zeigen'],[0,'Ausblenden']],on?1:0)}
-function barset(){popup('Obere Leiste',function(){return set('Datum',yes('bar.date',CFG.bar.date))+set('Laufzeit vom PC',yes('bar.up',CFG.bar.up))+set('Akku vom Handy',yes('bar.phone',CFG.bar.phone))})}
+function barset(){popup('Obere Leiste',function(){return set('Datum',yes('bar.date',CFG.bar.date))+set('Laufzeit vom PC',yes('bar.up',CFG.bar.up))+set('Akku vom Handy',yes('bar.phone',CFG.bar.phone))+barRows()})}
 function songset(){popup('Musikbereich',function(){return set('Auf der Startseite',yes('song',CFG.song))+'<div class="hint">Ohne Musikbereich werden die Tasten breiter. Zur Tonzentrale kommst du dann über eine Taste, die du damit belegst.</div>'})}
 function cardset(id){popup(HNAMES[id],function(){return set('Dieses Feld',opt('Genauer ansehen','seecard:'+id)+opt('Ausblenden','hide:'+id))+'<div class="hint">Ausgeblendete Felder holst du oben rechts über das Zahnrad unter „Seiten und Felder“ zurück.</div>'})}
 var FANS=['CPU-Lüfter','Gehäuselüfter','Gehäuselüfter vorne','Gehäuselüfter hinten','Grafikkarten-Lüfter','Netzteil-Lüfter','Pumpe'];
@@ -334,7 +335,7 @@ var wipe=0,tt=0;function toast(s){var t=$('toast');t.textContent=s;t.className='
 
 /* ---------- Was Tippen und Halten auslöst ---------- */
 var DO={nothing:function(){},tohome:function(){closepop();if(sheet)close();go(0,false)},closepop:closepop,popback:popBack,back:goBack,settings:function(){closepop();if(sheet)close();go(8)},barset:barset,songset:songset,volset:function(){popup('Lautstärke',volRows)},
- music:function(a,at){music(at)},spot:function(){send('spotify')},tile:function(i,at){var g=TGRP[CFG.tiles[i]];detail(g==='ram'?'ru':CFG.tiles[i]==='vram'?'gv':first(g),at)},tileset:tileset,key:function(i){act(CFG.keys[i])},keyset:keyset,
+ music:function(a,at){music(at)},spot:function(){send('spotify')},tile:function(i,at){var tt=CFG.tiles[i],g=TGRP[tt];if(tt==='strom'){strom(at);return}if(own(tt)){owntap(tt,at);return}detail(g==='ram'?'ru':CFG.tiles[i]==='vram'?'gv':first(g),at)},tileset:tileset,key:function(i){act(CFG.keys[i])},keyset:keyset,
  grp:function(g,at){detail(first(g),at)},met:function(m,at){if(M[m])detail(m,at)},sel:function(m){V.id=m;V.cur=null;V.dirty=true;if(last)sheet.draw(last)},rng:function(s){V.span=+s;V.back=0;V.cur=null;V.dirty=true},
  groupset:function(g){var i=CFG.tiles.indexOf(g);if(CFG.tile[g])popup(G[g].n,function(){return look(g)+(i<0?'<div class="hint">Steht gerade nicht auf der Startseite.</div>':'')});else fanHint()},cardset:cardset,seecard:function(id,at){closepop();var e=document.querySelector('[data-hold="cardset:'+id+'"]');if(e)run(e.getAttribute('data-tap'),at)},
  hide:function(id){CFG.hide[id]=1;closepop();changed();toast('Ausgeblendet. Über das Zahnrad kommt es zurück.')},show:function(id){delete CFG.hide[id];changed()},toggle:function(id){if(CFG.hide[id])delete CFG.hide[id];else CFG.hide[id]=1;if(page&&page!==8&&VIS.indexOf(page)<0)page=0;changed();if(page!==8&&VIS.indexOf(page)<0)go(0)},
@@ -375,12 +376,12 @@ document.addEventListener('touchcancel',function(){downOff();if(tc&&tc.free&&tc.
 function render(d){if(!sheet){if(page===0)home(d);else pages(d)}}
 window.onData=function(d){last=d;posAt=Date.now();if(offline){offline=false;found()}else if(byeAt&&Date.now()-byeAt>8000){byeAt=0;kStop()}dynamic(d);record(d);feed(d.shown,d.hz);
  txt($('clock'),hhmm(d.clock));txt($('date'),d.date);txt($('up'),'PC läuft '+dur(d.up));
- if(sheet)sheet.draw(d);else render(d);popLive();extra(d);musik(d);mehr()};
-setInterval(function(){if(offline||tc)return;idle++;if(CFG.home&&idle>CFG.home&&(!sheet||!/music|watch|timer|lyrics|board|msgs|lamps/.test(sheet.k))&&(page&&page!==9||sheet||pop)){closepop();if(sheet)close();if(page&&page!==9)go(0)}},1000);
+ if(sheet)sheet.draw(d);else render(d);popLive();extra(d);musik(d);mehr();haWatch()};
+setInterval(function(){if(offline||tc)return;idle++;if(CFG.home&&idle>CFG.home&&(!sheet||!/music|watch|timer|lyrics|board|msgs|lamps|haus|strom/.test(sheet.k))&&(page&&page!==9||sheet||pop)){closepop();if(sheet)close();if(page&&page!==9)go(0)}},1000);
 window.onArt=function(b){art=b?'background-image:url(data:image/jpeg;base64,'+b+')':'';[$('song').querySelector('.cover'),$('mc')].forEach(function(c){if(!c)return;c.className='cover'+(b?' art':'');c.style.backgroundImage=b?'url(data:image/jpeg;base64,'+b+')':''});artGlow(b)};
 window.onIcon=function(s){var i=s.indexOf(' ');ICON[s.slice(0,i)]=s.slice(i+1)};
 window.onPhone=function(p,t,ch){PH={p:p,t:t};var e=$('phone'),hot=t>=43;e.className=hot||(p<=15&&!ch)?'alarm':'';txt(e,(hot?'▲ Handy zu heiß ':'Handy ')+p+' %, '+Math.round(t)+' °C')};
-window.onOffline=function(){offline=true;$('mchip').style.display='none';greeted=false;mhi=false;offAt=Date.now();clearTimeout(byeT);byeT=setTimeout(lost,full==='bye'?0:1300)};
+window.onOffline=function(){offline=true;haW=null;HV={};$('mchip').style.display='none';greeted=false;mhi=false;offAt=Date.now();clearTimeout(byeT);byeT=setTimeout(lost,full==='bye'?0:1300)};
 var step=0,PX=[[0,0],[.5,.3],[.9,0],[.5,-.4],[0,-.7],[-.5,-.4],[-.9,0],[-.5,.4]];
 setInterval(function(){step=(step+1)%PX.length;$('shift').style.transform='translate('+PX[step][0]+'rem,'+PX[step][1]+'rem)'},120000);
 window._t={go:go,run:run,cfg:function(){return CFG},M:M,back:function(s){T0-=s*1000},V:function(){return V},live:function(){return{calm:calmV}}};

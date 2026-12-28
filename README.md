@@ -6,7 +6,7 @@
 
 PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-PC. Das Handy hängt am USB-Kabel, geht mit dem PC an und mit ihm wieder aus. Im Programm selbst heißt es noch „PC-Anzeige“.
 
-**[Neueste Version herunterladen](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [Alle Versionen](https://github.com/danschreyer/PhoneGauge/releases) · [Was ist neu?](CHANGELOG.md)
+**[Neueste Version herunterladen](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [Alle Versionen](https://github.com/danschreyer/PhoneGauge/releases) · [Fotos](GALERIE.md) · [Was ist neu?](CHANGELOG.md)
 
 ## Was es kann
 
@@ -16,10 +16,23 @@ PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-
 - Soundboard und Stimmverzerrer, auch für Discord
 - Bericht nach jedem Spiel, Spielzeit und Rekorde
 - Windows-Benachrichtigungen am Handy sehen, ein Tipp öffnet das Programm dazu am PC
-- Wecker, Timer und Lampen über Home Assistant
+- Home Assistant bedienen: Lampen mit Farbring, Heizung, Rollos, Schalter, Szenen und Medien
+- Stromverbrauch mit Verlauf und Kosten, vom PC geschätzt oder von einem Zähler aus Home Assistant
+- Eine Startseite, bei der du jede Kachel selbst bestimmst
+- Wecker, Timer und Erinnerung ans Trinken
 - Pixel, ein kleines Haustier, das oben in der Leiste wohnt
 
 ![Sechs Ansichten von PhoneGauge](bilder/ansichten-de.png)
+
+**[Alle Fotos ansehen](GALERIE.md)**
+
+## Home Assistant und Strom
+
+Wenn du [Home Assistant](https://www.home-assistant.io) hast, holst du deine Geräte aufs Handy. Tippen schaltet ein Gerät um, Halten zeigt alles, was es kann. Beim Strom suchst du die Quelle aus und siehst dann von den letzten sechs Stunden bis insgesamt, wann wie viel verbraucht wurde und was es gekostet hat. Jeden Wert aus Home Assistant kannst du auch auf die Startseite legen.
+
+Verbunden wird am PC, mit der Adresse von Home Assistant und einem Zugangsschlüssel. Ohne Home Assistant geht alles andere genauso, und der Strom vom PC wird geschätzt.
+
+![Startseite mit eigenen Werten, Geräte, Farbring und Stromverlauf](bilder/zuhause-de.png)
 
 ## Aussehen
 
@@ -49,7 +62,7 @@ Ab Version 3.3 schaut das Programm selbst nach, ob es etwas Neues gibt. Dann ste
 
 ## Daten
 
-Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet gehen nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und der Download der Treiber. Kurz nach dem Start und dann alle zwölf Stunden fragt das Programm bei api.github.com, ob es eine neue Version gibt. Mitgeschickt wird dabei nur der Name „PhoneGauge“, und GitHub sieht wie bei jedem Aufruf die IP-Adresse. Geladen wird eine neue Version erst, wenn du am Handy darauf tippst. Abschalten kann man das am Handy unter dem Zahnrad bei „Neue Version“, „Von selbst nachschauen“. Wer Lampen verbindet, spricht außerdem mit dem eigenen Home Assistant.
+Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet gehen nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und der Download der Treiber. Kurz nach dem Start und dann alle zwölf Stunden fragt das Programm bei api.github.com, ob es eine neue Version gibt. Mitgeschickt wird dabei nur der Name „PhoneGauge“, und GitHub sieht wie bei jedem Aufruf die IP-Adresse. Geladen wird eine neue Version erst, wenn du am Handy darauf tippst. Abschalten kann man das am Handy unter dem Zahnrad bei „Neue Version“, „Von selbst nachschauen“. Wer Home Assistant verbindet: Der PC spricht direkt mit der Adresse, die du einträgst. Er holt die Liste der Geräte, das Energie-Dashboard, den Verlauf der gewählten Stromquelle und die Werte, die gerade am Handy zu sehen sind, und schickt, was du schaltest. Der Zugangsschlüssel liegt verschlüsselt am PC und kommt nie aufs Handy.
 
 ## Mit KI gemacht
 

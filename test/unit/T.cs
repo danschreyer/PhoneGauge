@@ -54,6 +54,7 @@ static void DiaryTest() {
   foreach (var s in all) ((Snd)s).Out = o2.Id; m.Sync(o2, all); Ok(N(o.Db, -12, .1) && N(o2.Db, 0, .1) && N(m.Shown(dis), 2), "Gerätewechsel: altes zurückgestellt");
   m.SetApp(o2, all, "DIS", 1); Ok(N(o2.Db, -6, .1) && N(dis.Vol, 1) && N(game.Vol, 1) && !File.Exists(f), "zurück auf 100 %: alles wie vorher"); dis.Main = false; m.SetApp(o2, all, "DIS", 2); Ok(N(dis.Vol, 1) && N(o2.Db, -6, .1), "anderes Ausgabegerät: höchstens 100 %"); }
  static async Task<int> Main(string[] a) {
+  if (a is ["ha"]) { using var haus = new Ha(8123); await Task.Delay(100_000); return 0; }
   // FPS: 100 FPS mit einem langen Bild
   var s = new FrameStats(); s.Line("Application,ProcessID,SwapChainAddress,PresentRuntime,CPUStartTime,MsBetweenPresents", 0);
   double t = 0; for (int i = 0; i < 1000; i++) { double ms = i == 500 ? 90 : 10; t += ms / 1000; s.Line($"fgfs.exe,42,0x1,Other,1,{ms.ToString(System.Globalization.CultureInfo.InvariantCulture)}", t); s.Line("chrome.exe,7,0x2,DXGI,1,16.6", t); }
@@ -124,7 +125,7 @@ static void DiaryTest() {
   await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
   var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
   Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
-  DiaryTest(); KeyTest(); await LyricsTest(); await LampTest();
+  DiaryTest(); KeyTest(); await LyricsTest(); await LampTest(); await HausTest();
   Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
 static class AppInfo { public static string KeyOf(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.ToLowerInvariant())))[..8]; }
 static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }

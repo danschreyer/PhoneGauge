@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pg.evaluate("_t.go(7)");data();pg.wait_for_timeout(400);drag((500,120),(200,124));data();pg.wait_for_timeout(500);ok(vis("#p7 .btn") and not vis("#p8") and vis("#gear .gz"),"Wischen führt nie in die Einstellungen")
     box=pg.locator("#gear").bounding_box();tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(vis("#p8") and vis("#gear .hs") is not None and pg.locator("#gear").bounding_box()==box and not vis("#dots"),"Haus an der Stelle vom Zahnrad")
     drag((200,120),(500,124));drag((500,120),(200,124));data();ok(vis("#p8"),"Wischen bleibt in den Einstellungen");tap("#gear");data();pg.wait_for_timeout(400);ok(not vis("#p8") and vis("#dots") and pg.evaluate("document.querySelector('#dots i').className")=="on","Haus führt zur ersten Seite");shot("nach-haus");tap("#gear");data();pg.wait_for_timeout(300)
-    ok(pg.locator("#p8 .btn").count()==20,"alle Einstellungen da");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox [data-tap=closepop]");ok(vis("#p8") and pg.locator("#dots i").count()==7,"Seite ausgeblendet, Einstellungen bleiben offen")
+    ok(pg.locator("#p8 .btn").count()==21,"alle Einstellungen da");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox [data-tap=closepop]");ok(vis("#p8") and pg.locator("#dots i").count()==7,"Seite ausgeblendet, Einstellungen bleiben offen")
     pg.evaluate("_t.go(2)");data();pg.wait_for_timeout(500);hold("#p2 .card");tap("[data-tap='hide:c0']");ok(pg.locator("#p2 .r0 .card").count()==3,"Feld ausgeblendet")
     cfg=pg.evaluate("CFGS");pg.evaluate("_t.go(0)")
     # Sonderfälle

@@ -6,7 +6,7 @@
 
 PhoneGauge turns an old Android phone into a display for your Windows PC. The phone sits on a USB cable, wakes up with the PC and goes dark with it. Inside the program it is still called “PC Display”.
 
-**[Download the latest version](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [All versions](https://github.com/danschreyer/PhoneGauge/releases) · [Changelog (German)](CHANGELOG.md)
+**[Download the latest version](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [All versions](https://github.com/danschreyer/PhoneGauge/releases) · [Pictures](GALLERY.md) · [Changelog (German)](CHANGELOG.md)
 
 ## What it does
 
@@ -16,10 +16,23 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 - Soundboard and voice changer, also for Discord
 - A report after every game, play time and records
 - See Windows notifications on the phone, one tap opens the program on the PC
-- Alarm, timer and lamps through Home Assistant
+- Control Home Assistant: lamps with a color ring, heating, blinds, switches, scenes and media
+- Power usage with history and cost, estimated for the PC or from a meter in Home Assistant
+- A home page where you decide what each tile shows
+- Alarm, timer and a reminder to drink
 - Pixel, a small pet that lives in the top bar
 
 ![Six views of PhoneGauge](bilder/ansichten-en.png)
+
+**[See all pictures](GALLERY.md)**
+
+## Home Assistant and power
+
+If you have [Home Assistant](https://www.home-assistant.io), you can bring your devices to the phone. Tap a device to switch it, hold it to see everything it can do. For power, you pick the source and then see when how much was used and what it cost, from the last six hours to all time. You can also put any value from Home Assistant on the home page.
+
+You connect it on the PC with the address of your Home Assistant and an access token. Everything else works without Home Assistant, and the power draw of the PC is estimated.
+
+![Home page with your own values, devices, color ring and power history](bilder/zuhause-en.png)
 
 ## Looks
 
@@ -49,7 +62,7 @@ From version 3.3 on, the program checks for new versions itself. When there is o
 
 ## Data
 
-Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. Shortly after it starts and then every twelve hours, the program asks api.github.com whether there is a new version. It sends only the name “PhoneGauge”, and GitHub sees the IP address, as with any request. A new version is downloaded only when you tap it on the phone. You can turn the check off on the phone behind the gear icon, under “New version”, “Check automatically”. If you connect lamps, it also talks to your own Home Assistant.
+Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. Shortly after it starts and then every twelve hours, the program asks api.github.com whether there is a new version. It sends only the name “PhoneGauge”, and GitHub sees the IP address, as with any request. A new version is downloaded only when you tap it on the phone. You can turn the check off on the phone behind the gear icon, under “New version”, “Check automatically”. If you connect Home Assistant, the PC talks directly to the address you enter. It fetches the list of devices, the energy dashboard, the history of the chosen power source and the values currently shown on the phone, and it sends what you switch. The access token is stored encrypted on the PC and never reaches the phone.
 
 ## Made with AI
 

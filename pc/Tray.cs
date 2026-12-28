@@ -20,7 +20,7 @@ sealed class TrayContext : ApplicationContext
     readonly Toasts _toasts;
     readonly Home _home = new(Path.Combine(Program.DataDir, "homeassistant.json"));
     volatile LampForm? _lampForm;
-    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol"];
+    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol", "ha", "hawatch", "hado", "pow", "powsrc"];
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
     readonly string _token = LoadToken(); readonly WakeRule _rule = new();
     volatile bool _asleep, _paused, _quit, _wantReport;
@@ -32,6 +32,7 @@ sealed class TrayContext : ApplicationContext
         _phoneMic.Connected = () => _server.HasClient; _phoneMic.Ask = on => _server.Reply('U', on ? "1" : "0"); _server.OnAudio = _phoneMic.Feed;
         _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
+        _home.Listening = () => _server.HasClient; _home.OnValues = j => _server.Reply('W', j);
         _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); Greet(); };
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); else _rule.Fresh(); };
         _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = T("PC-Anzeige"), ContextMenuStrip = new ContextMenuStrip(), Visible = true };
@@ -56,7 +57,7 @@ sealed class TrayContext : ApplicationContext
         var langs = new ToolStripMenuItem(Code == "en" ? "Language" : T("Sprache") + " (Language)");
         foreach (var (code, name) in Lang.All) langs.DropDownItems.Add(new ToolStripMenuItem(name, null, (_, _) => Speak(code)) { Checked = code == Code });
         items.AddRange([_status, new ToolStripSeparator(), new ToolStripMenuItem(T("Am Handy zeigen"), null, (_, _) => { _pause.Checked = false; _rule.Fresh(); }), _pause, mics, langs,
-            new ToolStripMenuItem(T("Lampen verbinden …"), null, (_, _) => Lamps()),
+            new ToolStripMenuItem(T("Home Assistant verbinden …"), null, (_, _) => Lamps()),
             new ToolStripMenuItem(T("Einrichtung öffnen …"), null, (_, _) => Process.Start(Environment.ProcessPath!, "--setup")),
             new ToolStripSeparator(),
             new ToolStripMenuItem(T("Messwerte als Datei speichern"), null, (_, _) => _wantReport = true),
@@ -199,6 +200,11 @@ sealed class TrayContext : ApplicationContext
             case "lampsetup": Lamps(); Say(T("Am PC ist jetzt ein Fenster dafür offen.")); return true;
             case "lamps": _server.Reply('K', JsonSerializer.Serialize(await _home.List())); return true;
             case "lamp" or "lampdim" or "lampct" or "lampcol" or "lampsoff": if (await _home.Do(c) is { } dark) Say(dark); return true;
+            case "ha": _server.Reply('E', JsonSerializer.Serialize(await _home.Everything())); return true;
+            case "hawatch": _home.Watch(c[1..]); return true;
+            case "hado": if (await _home.Act(c) is { } cant) Say(cant); return true;
+            case "powsrc": _server.Reply('F', JsonSerializer.Serialize(await _home.Sources())); return true;
+            case "pow": _server.Reply('C', JsonSerializer.Serialize(a == "pc" ? _diary.Power(line[4..], c[4][0], n, DateTime.Now) : await _home.Power(c, DateTime.Now))); return true;
             case "lyrics": if (_lastMedia is { } m) _server.Reply('Y', JsonSerializer.Serialize(await _lyrics.Get(m.title, m.artist, m.album, m.dur))); return true;
             case "apps": _server.Reply('A', JsonSerializer.Serialize(Deck.Apps())); return true;
             case "appicon": if (Deck.Icon(a) is { Length: > 0 } png) _server.Reply('P', a + " " + png); return true;

@@ -12,7 +12,7 @@ record Lamp(string k, string n, bool on, int? v, bool dim, int? t, int tmin, int
 record LampReply(bool set, string err, Lamp[] l);
 
 /// <summary>Lampen über Home Assistant. Adresse und Schlüssel gibt man nur am PC ein, der Schlüssel liegt mit dem Windows-Konto verschlüsselt auf der Platte.</summary>
-sealed class Home(string file, HttpMessageHandler? handler = null)
+sealed partial class Home(string file, HttpMessageHandler? handler = null)
 {
     sealed class State { public string url { get; set; } = ""; public string token { get; set; } = ""; }
     // Ohne Weiterleitungen: Der Schlüssel soll nirgends anders landen als an der eingegebenen Adresse.

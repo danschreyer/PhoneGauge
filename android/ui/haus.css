@@ -1,0 +1,23 @@
+/* Home Assistant, Strom, eigene Kacheln */
+.tile.mitte .mid{top:8.6rem}.tile.mitte .low{bottom:auto;top:14.6rem;font-size:2.5rem}.tile.mitte .low small{font-size:1.6rem}
+.tile.zwei:not(.mitte) .low{bottom:5.4rem;font-size:2.6rem}.tile.zwei:not(.mitte) svg.ring{top:3.6rem;width:16.4rem;height:16.4rem;margin-left:-8.2rem}.tile.zwei:not(.mitte) .mid{top:9.2rem}
+.xf{position:absolute;left:1rem;right:1rem;bottom:1rem;height:3.9rem;border-radius:1.1rem;background:rgba(255,255,255,.07);display:flex;align-items:center;padding:0 1.1rem;font-size:1.7rem;white-space:nowrap}.xf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);margin-right:.8rem;font-size:1.6rem}.xf b{font-weight:500;font-size:2rem}.xf b small{font-size:1.5rem;color:var(--ink2);font-weight:400}
+.tile.fuss canvas{height:calc(100% - 20.6rem)}.tile.fuss .foot{bottom:5.4rem}
+.xh{color:var(--ink3);font-size:1.9rem;line-height:1.4;margin-top:6rem;text-align:center;padding:0 1rem}
+.tile .xb{font-size:6rem;overflow:hidden}.tile .xb small{margin-left:.4rem;font-size:2.6rem}.tile .xb span{overflow:hidden;text-overflow:ellipsis}
+.tile.xl{display:flex;flex-direction:column}.xr{flex:1;display:flex;align-items:center;min-height:0;border-radius:1rem;margin:0 -.8rem;padding:0 .8rem;max-height:9rem}.xr div{flex:1;min-width:0}.xr span{display:block;font-size:1.6rem;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xr b{display:block;font-weight:500;font-size:2.7rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xr b small{font-size:1.7rem;color:var(--ink2);font-weight:400}
+.xr i{display:none}.xr.sch i{display:block;flex:none;width:5rem;height:2.9rem;border-radius:1.5rem;background:#3a3a40;position:relative;transition:background .2s;margin-left:.6rem}.xr.sch i:after{content:"";position:absolute;left:.35rem;top:.35rem;width:2.2rem;height:2.2rem;border-radius:50%;background:#fff;transition:transform .2s}.xr.on i{background:#33a65a}.xr.on i:after{transform:translateX(2.1rem)}.xr.go i{display:block;flex:none;width:0;height:0;border:1.1rem solid transparent;border-left:1.7rem solid var(--ink2);border-right:0;margin:0 .8rem}
+.bx{color:var(--ink)}.bx span{color:var(--ink3)}.bx small{color:var(--ink2);font-size:1.6rem}
+.hgrid{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start}.hgrid .lyx{width:100%;padding-top:7rem}.hgrid .lmp{height:9.8rem}.hgrid .lmp svg{width:4rem;height:4rem}.hgrid .lmp b{font-size:1.95rem;max-height:4.9rem}.hgrid .lmp b.v{font-size:2.7rem;white-space:nowrap}.hgrid .lmp small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips.kl{overflow:hidden}.chips.kl .chip{flex:1 0 auto;padding:.8rem .7rem;margin:.5rem .35rem;text-align:center}.chips.kl .chip span{font-size:1.7rem;overflow:visible}.chips.kl .chip.on{background:var(--ink)}.chips.kl .chip.on span{color:#111;font-weight:500}
+.hnow{font-size:2.6rem;font-weight:500}.hval{min-width:12rem;text-align:center;font-size:2.4rem;padding:0 .8rem}
+.row.pk{border-radius:1rem;margin:0 -.8rem;padding:.4rem .8rem;border-bottom:.1rem solid var(--line)}.row.pk.on{background:var(--up)}#stl .row{font-size:1.8rem;min-height:3.9rem}#stl .row .v{text-align:right}#stl .row small{display:inline-block;min-width:7.4rem;color:var(--ink3);font-size:1.6rem;margin-left:.6rem}
+#stl{position:absolute;left:1.7rem;right:1.7rem;top:4.6rem;bottom:.8rem;padding:0 .8rem}#sheet .side #stl .hint{padding-top:1rem}
+.pgo{position:absolute;left:0;right:0;top:5rem;display:flex;align-items:center;justify-content:center;font-size:2.1rem;font-weight:500}.pgo .ib{width:4.4rem;height:4.4rem;background:none}.pgo #stn{min-width:22rem;text-align:center}.flip svg{transform:scaleX(-1)}
+#stb{top:9.8rem!important;height:calc(100% - 10.2rem)!important}
+.opt.src{display:flex;align-items:center;background:var(--up);max-width:34rem;height:5rem;margin-right:.3rem;border-radius:1.4rem;color:var(--ink)}.opt.src svg{width:2.2rem;height:2.2rem;fill:#e8833a;margin-right:.6rem;flex:none}.opt.src span{overflow:hidden;text-overflow:ellipsis}
+.stf{display:block!important;white-space:nowrap}.stf b{color:var(--ink);font-weight:500}
+.opt small{font-size:1.4rem;opacity:.7}
+.row[data-tap].pfeil .v:after{content:"";display:inline-block;width:.9rem;height:.9rem;border:solid var(--ink3);border-width:.22rem .22rem 0 0;transform:rotate(45deg);margin:0 .4rem .1rem .8rem}
+.lring{display:flex;align-items:center}.lring canvas{width:27rem;height:27rem;flex:none;touch-action:none;margin:0 2.4rem 0 0}.lring>div{flex:1;min-width:0}.lring .set .l{width:12.5rem}
+#p7 .btn{flex-basis:calc(20% - 1rem);font-size:2rem}
