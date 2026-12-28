@@ -15,12 +15,17 @@ PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-
 - Eigene Tasten für Programme, Tastenkürzel und Bildschirmfotos
 - Soundboard und Stimmverzerrer, auch für Discord
 - Bericht nach jedem Spiel, Spielzeit und Rekorde
-- Wecker, Timer, Windows-Benachrichtigungen und Lampen über Home Assistant
-- Zwölf Hintergründe oder ein eigenes Bild, dazu Farben, Schriften und Kacheln zum Anpassen
-- Neue Versionen mit einem Tipp am Handy einrichten
+- Windows-Benachrichtigungen am Handy sehen, ein Tipp öffnet das Programm dazu am PC
+- Wecker, Timer und Lampen über Home Assistant
 - Pixel, ein kleines Haustier, das oben in der Leiste wohnt
 
 ![Sechs Ansichten von PhoneGauge](bilder/ansichten-de.png)
+
+## Aussehen
+
+Es gibt zwölf Hintergründe, vom Polarlicht bis zur Stadt bei Nacht, und du kannst auch ein eigenes Bild nehmen. Farbe, Stärke und Tempo stellst du selbst ein. Dazu kommen fertige Designs, Schriften, Ecken und Kachelarten. Das alles findest du am Handy unter dem Zahnrad.
+
+![Vier Hintergründe, die Auswahl und die Begrüßung](bilder/aussehen-de.png)
 
 Die Bilder zeigen Beispielwerte.
 
@@ -37,6 +42,10 @@ Das Handy darf auch dein normales sein. Lass dann in der Einrichtung den Haken b
 Danach startet PhoneGauge bei jeder Anmeldung in Windows von selbst. Entfernen geht in Windows unter „Installierte Apps“ oder über das Symbol neben der Uhr.
 
 Entwickelt wurde es für ein Samsung Galaxy A5 (2017). Auf anderen Handys ist es noch nicht ausprobiert. Wenn etwas nicht klappt, schreib es bitte unter [Issues](https://github.com/danschreyer/PhoneGauge/issues).
+
+## Neue Versionen
+
+Ab Version 3.3 schaut das Programm selbst nach, ob es etwas Neues gibt. Dann steht oben am Handy eine grüne Taste. Ein Tipp darauf lädt die neue Version, prüft ihre Unterschrift und richtet sie am PC und am Handy ein. Läuft sie nicht, kommt die alte von selbst zurück. Wer 3.2 oder älter hat, richtet die neue Version noch einmal von Hand ein.
 
 ## Daten
 

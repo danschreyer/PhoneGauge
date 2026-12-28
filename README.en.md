@@ -15,12 +15,17 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 - Your own keys for programs, shortcuts and screenshots
 - Soundboard and voice changer, also for Discord
 - A report after every game, play time and records
-- Alarm, timer, Windows notifications and lamps through Home Assistant
-- Twelve backgrounds or your own picture, plus colors, fonts and tiles to choose from
-- Install new versions with one tap on the phone
+- See Windows notifications on the phone, one tap opens the program on the PC
+- Alarm, timer and lamps through Home Assistant
 - Pixel, a small pet that lives in the top bar
 
 ![Six views of PhoneGauge](bilder/ansichten-en.png)
+
+## Looks
+
+There are twelve backgrounds, from northern lights to a city at night, and you can use your own picture too. You set the color, strength and speed. There are also ready-made designs, fonts, corners and tile styles. You find all of it on the phone behind the gear icon.
+
+![Four backgrounds, the selection and the greeting](bilder/aussehen-en.png)
 
 The pictures show sample values.
 
@@ -37,6 +42,10 @@ You can also use your everyday phone. In that case, leave the box that says the 
 From then on PhoneGauge starts by itself whenever you sign in to Windows. To remove it, use “Installed apps” in Windows or the icon next to the clock.
 
 It was made for a Samsung Galaxy A5 (2017) and has not been tried on other phones yet. If something does not work, please open an [issue](https://github.com/danschreyer/PhoneGauge/issues).
+
+## New versions
+
+From version 3.3 on, the program checks for new versions itself. When there is one, a green button appears at the top of the phone. One tap downloads it, checks its signature and installs it on the PC and the phone. If it does not run, the old version comes back by itself. If you have 3.2 or older, install the new version by hand once.
 
 ## Data
 
