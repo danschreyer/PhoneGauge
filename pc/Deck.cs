@@ -10,7 +10,7 @@ static class Deck
     static Dictionary<string, (string id, string name)>? _apps; static readonly object Gate = new();
     static readonly string[] Junk = ["uninstall", "deinstall", "readme", "release notes", "hilfe", "help", "website", "documentation", "dokumentation"];
 
-    static T Sta<T>(Func<T> f)
+    internal static T Sta<T>(Func<T> f)
     {
         T r = default!; Exception? x = null; var t = new Thread(() => { try { r = f(); } catch (Exception e) { x = e; } }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
         return x == null ? r : throw new InvalidOperationException(x.Message, x);

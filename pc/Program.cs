@@ -18,6 +18,7 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is ["--toast", var job]) return ToastOpen.Child(job);
         Directory.CreateDirectory(DataDir);
         Lang.Use(Config.Now.lang);
         string mode = args.FirstOrDefault() ?? (Same(Environment.ProcessPath, InstalledExe) ? "--run" : "--setup");
@@ -35,6 +36,7 @@ static class Program
             return 0;
         }
 
+        if (mode == "--update") return Parts.Update() ? 0 : 1;
         if (mode is "--setup" or "--uninstall") { Application.Run(new SetupForm(mode == "--uninstall")); return 0; }
 
         using var single = new Mutex(true, @"Local\A5Monitor", out bool first);

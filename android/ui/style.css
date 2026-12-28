@@ -16,7 +16,7 @@ svg{display:block}
 #track.an{transition:transform .34s cubic-bezier(.2,.85,.25,1)}
 .page{flex:0 0 100%;width:100%;height:100%;display:flex;flex-direction:column}
 .row1{display:flex;flex:1;min-height:0}.row1.no{display:none}
-.card{background:var(--card);border-radius:1.8rem;margin:.5rem;padding:1.4rem 1.7rem;position:relative;overflow:hidden;min-width:0;flex:1;box-shadow:inset 0 .12rem 0 rgba(255,255,255,.045);transition:transform .16s,background .2s}
+.card{background:var(--card);border-radius:var(--rad,1.8rem);margin:.5rem;padding:1.4rem 1.7rem;position:relative;overflow:hidden;min-width:0;flex:1;box-shadow:inset 0 .12rem 0 rgba(255,255,255,.045);transition:transform .16s,background .2s}
 .down{transform:scale(.97)}.card.down{background:#1c1c20}
 .card h2{font-size:1.9rem;font-weight:500;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card h2 small{font-weight:400;color:var(--ink3);font-size:1.6rem;margin-left:.8rem}
@@ -55,7 +55,7 @@ svg{display:block}
 #title{font-size:2.2rem;font-weight:500;line-height:1.25}
 #artist{font-size:1.8rem;color:var(--ink2);margin-top:.5rem}
 #songp{position:absolute;left:0;bottom:0;height:.35rem;background:var(--ink2);width:0}
-.key{width:9.8rem;margin:.5rem;background:var(--up);border-radius:1.8rem;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink2);font-size:1.65rem;text-align:center;box-shadow:inset 0 .12rem 0 rgba(255,255,255,.06);transition:transform .12s,background .25s,color .25s;overflow:hidden}
+.key{width:9.8rem;margin:.5rem;background:var(--up);border-radius:var(--rad,1.8rem);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink2);font-size:1.65rem;text-align:center;box-shadow:inset 0 .12rem 0 rgba(255,255,255,.06);transition:transform .12s,background .25s,color .25s;overflow:hidden}
 .key svg{width:5rem;height:5rem;fill:var(--ink);margin-bottom:.6rem}
 .key.down{background:#3a3a40;transform:scale(.94)}
 .key.on{background:var(--crit);color:#fff}.key.part{background:#3a2c08;color:var(--warn)}.key.part svg{fill:var(--warn)}
@@ -101,7 +101,7 @@ svg{display:block}
 .side{overflow:hidden}.scroll{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}.scroll::-webkit-scrollbar{width:0}
 /* Musik */
 #ml{flex:0 0 34rem;width:34rem;min-width:0;display:flex;flex-direction:column;align-items:center;padding:.6rem 1.5rem 0}
-#ml .cover{width:21.5rem;height:21.5rem;border-radius:1.8rem}
+#ml .cover{width:21.5rem;height:21.5rem;border-radius:var(--rad,1.8rem)}
 #ml .t{font-size:2.5rem;font-weight:500;margin-top:1.3rem;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ml .a{font-size:1.8rem;color:var(--ink2);margin-top:.4rem;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:2.2rem}
 #ml .tm{display:flex;justify-content:space-between;width:100%;font-size:1.6rem;color:var(--ink3);margin-top:-.6rem}

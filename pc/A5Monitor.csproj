@@ -16,7 +16,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
-    <Version>3.2.0</Version>
+    <Version>3.3.0</Version>
     <Product>PC-Anzeige</Product>
     <AssemblyTitle>PC-Anzeige</AssemblyTitle>
     <ApplicationIcon>app.ico</ApplicationIcon>

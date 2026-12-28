@@ -16,6 +16,8 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 - Soundboard and voice changer, also for Discord
 - A report after every game, play time and records
 - Alarm, timer, Windows notifications and lamps through Home Assistant
+- Twelve backgrounds or your own picture, plus colors, fonts and tiles to choose from
+- Install new versions with one tap on the phone
 - Pixel, a small pet that lives in the top bar
 
 ![Six views of PhoneGauge](bilder/ansichten-en.png)
@@ -38,7 +40,7 @@ It was made for a Samsung Galaxy A5 (2017) and has not been tried on other phone
 
 ## Data
 
-Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. If you connect lamps, it also talks to your own Home Assistant.
+Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. Shortly after it starts and then every twelve hours, the program asks api.github.com whether there is a new version. It sends only the name “PhoneGauge”, and GitHub sees the IP address, as with any request. A new version is downloaded only when you tap it on the phone. You can turn the check off on the phone behind the gear icon, under “New version”, “Check automatically”. If you connect lamps, it also talks to your own Home Assistant.
 
 ## Made with AI
 
@@ -48,6 +50,7 @@ Code, texts and icons were created with the help of AI (Claude by Anthropic). Th
 
 - `android/build.sh` builds the app. It needs node with acorn, aapt and a JDK. The key that signs the released app is not in this repository. The script creates its own on first use, so an app built this way cannot be installed over the released one.
 - `pc/` is the Windows program in C# with .NET 10. Put `A5Monitor.apk` and `PresentMon.exe` (2.6.1, x64) into `pc/payload/`, then run `dotnet publish -c Release`.
+- `signieren.sh` adds the signature to the finished EXE. The program accepts no update without it. The key is not public. If you build it yourself, put your own into `pc/Updater.cs`.
 - Languages are in `android/ui/sprachen/` and `pc/texte/`. The key is always the German text.
 - `test/unit` checks the logic, the Python files in `test/` drive the phone page in Chrome.
 

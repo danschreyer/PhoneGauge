@@ -1,0 +1,18 @@
+/* Hintergrund, Schrift, Ecken, Kacheln */
+body.tief.lit .card,body.tief.lit .btn{background:rgba(14,14,18,.6)}body.tief.lit .key,body.tief.lit .dk{background:rgba(38,38,46,.66)}body.tief.lit .dk.leer{background:transparent}body.tief.lit .key.main{background:var(--ink)}body.tief.lit .key.on{background:var(--crit)}body.tief.lit #sheet .card{background:var(--card)}
+body.k-glas .card,body.k-glas .btn,body.k-glas .key,body.k-glas .dk{background:rgba(255,255,255,.1);border:.12rem solid rgba(255,255,255,.14)}
+body.k-rand .card,body.k-rand .btn,body.k-rand .key,body.k-rand .dk{background:transparent;border:.18rem solid rgba(255,255,255,.26);box-shadow:none}
+body.k-voll .card,body.k-voll .btn{background:var(--card)}body.k-voll .key,body.k-voll .dk{background:var(--up)}
+body[class*=k-] .key.main{background:var(--ink)}body[class*=k-] .key.on{background:var(--crit)}body[class*=k-] .dk.leer{background:transparent}body[class*=k-] #sheet .card{background:var(--card)}
+body .card.tile.hotc{box-shadow:inset 0 0 0 .35rem var(--warn)}body .card.tile.critc{box-shadow:inset 0 0 0 .5rem var(--crit)}
+body.e-eckig{--rad:.4rem}body.e-rund{--rad:3.2rem}
+body.f-schmal{font-family:sans-serif-condensed,"Roboto Condensed",sans-serif}body.f-leicht{font-family:sans-serif-light,Roboto,sans-serif;font-weight:300}body.f-buch{font-family:serif}body.f-tipp{font-family:monospace;letter-spacing:-.06em}body.f-hand{font-family:casual,"Comic Neue",cursive}
+body.wald{--bg:#040d08;--card:#0d1c13;--up:#172c1f;--line:#24422f;--pop:#10231a;--opt:#1f3b2a}
+body.kirsche{--bg:#12050b;--card:#221019;--up:#361a28;--line:#50283c;--pop:#28131e;--opt:#432132}
+body.eis{--bg:#03090d;--card:#0b1a21;--up:#142b36;--line:#214351;--pop:#0f222b;--opt:#1b3946}
+body.wein{--bg:#0f0305;--card:#1f0b0f;--up:#33141a;--line:#4d2028;--pop:#260e13;--opt:#401a22}
+.bgs{display:flex;flex-wrap:wrap;margin:0 -.5rem .6rem}.bgt{width:13.6rem;margin:.5rem;font-size:1.55rem;color:var(--ink2);text-align:center;white-space:nowrap;padding:.4rem;border-radius:1.4rem;transition:transform .12s}.bgt canvas{display:block;width:100%;height:7.5rem;background:#050507;border-radius:1rem;margin-bottom:.5rem}.bgt.on{background:var(--ink);color:#111;font-weight:500}
+#full .ck.stark{font-weight:700}#full .zu{width:36rem;height:36rem}
+#uchip{display:none;align-items:center;background:#33c26b;color:#06230f;font-weight:500}#uchip svg{width:2.2rem;height:2.2rem;fill:currentColor;margin-right:.5rem}
+.ubar{width:56rem;height:1.4rem;border-radius:.7rem;background:#26262b;overflow:hidden;margin:3.4rem 0 1rem}.ubar b{display:block;height:100%;width:0;background:#33c26b;border-radius:.7rem;transition:width .4s}
+#note p[data-tap]{cursor:pointer}

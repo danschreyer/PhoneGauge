@@ -15,6 +15,7 @@ import android.hardware.SensorManager;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.Handler;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
@@ -43,6 +44,8 @@ public class MainActivity extends Activity implements Link.Listener {
     private boolean pageReady, isOnline, awake, ringing, relink;
     /** Das Handy wird auch sonst benutzt. Dann bleibt die Sperre in Ruhe, und ohne PC macht die App Platz, statt schwarz zu werden. */
     private boolean daily;
+    /** So lange bleibt der Bildschirm auch ohne PC an, weil der gerade eine neue Version einrichtet. */
+    private volatile long holdUntil;
     private String lang = "de", hello;
     private final Handler later = new Handler();
     /** Spätestens dann darf der Bildschirm ohne PC ausgehen, auch wenn die Seite sich nicht meldet. */
@@ -125,6 +128,8 @@ public class MainActivity extends Activity implements Link.Listener {
     private void dim() {
         later.removeCallbacks(dim);
         if (isOnline) return;
+        long rest = holdUntil - SystemClock.elapsedRealtime();
+        if (rest > 0) { later.postDelayed(dim, rest); return; }
         awake = false;
         applyLight();
         if (!ringing) getWindow().clearFlags(ONLINE);
@@ -273,7 +278,7 @@ public class MainActivity extends Activity implements Link.Listener {
             isOnline = online;
             later.removeCallbacks(dim);
             later.removeCallbacks(noPc);
-            if (online) { awake = true; applyLight(); getWindow().addFlags(ONLINE); return; }
+            if (online) { holdUntil = 0; awake = true; applyLight(); getWindow().addFlags(ONLINE); return; }
             mic(false);
             // Die Seite spielt noch den Abschied und meldet sich danach mit gone(). Erst dann geht der Bildschirm aus.
             js("onOffline()");
@@ -296,6 +301,7 @@ public class MainActivity extends Activity implements Link.Listener {
     private class Bridge {
         @JavascriptInterface public void send(String cmd) { Link l = link; if (l != null) l.send(cmd); }
         @JavascriptInterface public void gone() { runOnUiThread(new Runnable() { @Override public void run() { dim(); } }); }
+        @JavascriptInterface public void hold(int ms) { holdUntil = SystemClock.elapsedRealtime() + Math.min(ms, 300000); }
         @JavascriptInterface public String load() { return getPreferences(MODE_PRIVATE).getString("config", ""); }
         @JavascriptInterface public void save(String json) { getPreferences(MODE_PRIVATE).edit().putString("config", json).apply(); }
         /** Zeitpunkt in Millisekunden, 0 löscht den Wecker. Er klingelt auch, wenn der PC aus ist. */

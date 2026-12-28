@@ -1,6 +1,6 @@
 using System.Diagnostics; using System.Net.Sockets; using System.Text; using System.Text.Json;
 namespace A5Monitor;
-static class Program { public static string InstallDir = "x"; public static string DataDir = Directory.CreateTempSubdirectory().FullName;
+static partial class Program { public static string InstallDir = "x"; public static string DataDir = Directory.CreateTempSubdirectory().FullName;
  static int bad; static void Ok(bool b, string n) { Console.WriteLine((b ? "ok   " : "FEHLER ") + n); if (!b) bad++; }
  static void KeyTest() {
   Ok(KeyNames.Parse("ctrl+shift+s") is [0xA2, 0xA0, 0x53] && KeyNames.Parse("win+print") is [0x5B, 0x2C] && KeyNames.Parse("alt+f10") is [0xA4, 0x79] && KeyNames.Parse("win+alt+g") is [0x5B, 0xA4, 0x47], "Tastenkürzel");
@@ -35,7 +35,7 @@ static void DiaryTest() {
   var j = JsonDocument.Parse(new Diary(f).Json(t)).RootElement; Ok(j.GetProperty("rec").GetProperty("gt").GetProperty("v").GetDouble() == 79 && j.GetProperty("days").GetProperty("2026-12-27").GetProperty("g").GetProperty("AAAA0001").GetDouble() == 400, "übersteht einen Neustart");
   var p26 = j.GetProperty("days").GetProperty("2026-12-26").GetProperty("p"); Ok(p26.GetProperty("BBBB0001").GetDouble() == 100 && p26.GetProperty("AAAA0001").GetDouble() == 50 && j.GetProperty("apps").GetProperty("BBBB0001").GetString() == "Browser" && !j.GetProperty("names").TryGetProperty("BBBB0001", out _), "Zeit je Programm, nur solange jemand da ist, das laufende Spiel nicht doppelt " + p26);
   File.WriteAllText(f, "kaputt"); Ok(new Diary(f).Today(t).on is > 530 and <= 600, "kaputte Datei: die vorige gilt, höchstens eine Minute fehlt"); }
-static void MixerTest() {
+ static void MixerTest() {
   string f = Path.Combine(DataDir, "mix.json"); var o = new Out("kopfhörer", -12); var o2 = new Out("boxen", -6); IOutput? Find(string id) => id == o.Id ? o : id == o2.Id ? o2 : null;
   var dis = new Snd("DIS", 1f); var spo = new Snd("SPO", .5f); var game = new Snd("GAM", 1f); List<ISound> all = [dis, spo, game];
   bool N(double a, double b, double e = .02) => Math.Abs(a - b) < e;
@@ -108,6 +108,7 @@ static void MixerTest() {
   // Claude: nur die eigene Statuszeile verschwindet
   var w1 = Claude.Without("{\"model\":\"ü\", /*x*/ \"statusLine\":{\"type\":\"command\",\"command\":\"powershell -File C:/x/claude-statusline.ps1\"},}"); Ok(w1 != null && w1.Contains("\"ü\"") && !w1.Contains("statusLine"), "Claude-Statuszeile weg");
   Ok(Claude.Without("{\"statusLine\":{\"type\":\"command\",\"command\":\"meins\"}}") == null && Claude.Without("{}") == null, "eigene Statuszeile bleibt");
+  await UpdateTest(); ToastTest();
   MixerTest();
   // Stumm
   string mf = Path.Combine(DataDir, "m.txt"); var m1 = new FakeMic("a"); var m2 = new FakeMic("b") { Muted = true }; List<IMic> mics = [m1, m2];

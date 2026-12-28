@@ -54,9 +54,29 @@ static class Parts
     {
         StopRunning();
         Directory.CreateDirectory(Program.InstallDir);
-        if (!string.Equals(Environment.ProcessPath, Program.InstalledExe, StringComparison.OrdinalIgnoreCase)) File.Copy(Environment.ProcessPath!, Program.InstalledExe, true);
+        if (!string.Equals(Environment.ProcessPath, Program.InstalledExe, StringComparison.OrdinalIgnoreCase)) Updater.Replace(Environment.ProcessPath!, Program.InstalledExe);
         foreach (var f in new[] { "PresentMon.exe", "A5Monitor.apk", "LIZENZEN.txt" }) Extract(f);
         Claude.Disconnect(); CreateTask(); Register();
+    }
+
+    static string UpdateNote => Path.Combine(Program.DataDir, "update.txt");
+    /// <summary>Die Version, deren Einrichtung nicht geklappt hat. Wird nur einmal gemeldet.</summary>
+    public static string? FailedUpdate()
+    {
+        try { if (!File.Exists(UpdateNote)) return null; string v = File.ReadAllText(UpdateNote).Trim(); if (v == Program.Version) return null; File.Delete(UpdateNote); return v; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Richtet die neue Version ein, aus der dieses Programm gerade läuft. Einstellungen bleiben, das Handy versorgt danach die neue Version selbst.</summary>
+    public static bool Update()
+    {
+        Log.Write("Update auf " + Program.Version);
+        for (int i = 0; i < 24 && Process.GetProcessesByName("A5Monitor").Length > 0; i++) Thread.Sleep(500);
+        bool good = Updater.Swap(Program.InstallDir, ["A5Monitor.exe", "PresentMon.exe", "A5Monitor.apk", "LIZENZEN.txt"], StopRunning,
+            () => { File.Delete(Updater.Alive); File.WriteAllText(UpdateNote, Program.Version); CopyProgram(); }, StartSurely,
+            () => { try { return File.Exists(Updater.Alive) && File.ReadAllText(Updater.Alive) == Program.Version; } catch (IOException) { return false; } }, 90_000);
+        if (good) File.Delete(UpdateNote);
+        Log.Write(good ? "Update fertig" : "Update zurückgenommen"); return good;
     }
 
     /// <summary>Lädt eine Datei und meldet den Stand in Prozent.</summary>
@@ -122,6 +142,14 @@ static class Parts
 
     public static void Start() => Exec(System32("schtasks.exe"), 15_000, "/Run", "/TN", Program.TaskName);
 
+    /// <summary>Nach einem Update muss es laufen. Weigert sich die Aufgabenplanung, startet das Programm direkt.</summary>
+    static void StartSurely()
+    {
+        try { Start(); } catch (Exception e) when (e is TimeoutException or System.ComponentModel.Win32Exception) { Log.Write("Start: " + e.Message); }
+        for (int i = 0; i < 16; i++) { if (Process.GetProcessesByName("A5Monitor").Length > 0) return; Thread.Sleep(500); }
+        Log.Write("Start über die Aufgabenplanung ging nicht, starte direkt"); Process.Start(new ProcessStartInfo(Program.InstalledExe, "--run") { UseShellExecute = false, WorkingDirectory = Program.InstallDir })?.Dispose();
+    }
+
     static string Shortcut(string name) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), name + ".lnk");
     static readonly string[] ShortcutNames = ["PC-Anzeige", "PC Display"];
 
@@ -145,7 +173,7 @@ static class Parts
         Exec(System32("schtasks.exe"), 15_000, "/Delete", "/F", "/TN", Program.TaskName);
         Claude.Disconnect();
         if (File.Exists(Adb)) { var ph = new Phone(Adb); if (ph.Find() == PhoneState.Ready) ph.Uninstall(); }
-        StopRunning();
+        StopRunning(); if (Directory.Exists(Updater.Dir)) Directory.Delete(Updater.Dir, true);
         foreach (var f in AdbFiles.Concat(["PresentMon.exe", "A5Monitor.apk", "LIZENZEN.txt"])) File.Delete(Path.Combine(Program.InstallDir, f));
         try { Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false); foreach (var n in ShortcutNames) File.Delete(Shortcut(n)); } catch (Exception e) { Log.Write("Startmenü: " + e.Message); }
         new MediaControl().ReleaseSound();

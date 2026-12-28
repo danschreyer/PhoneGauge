@@ -63,5 +63,5 @@ function bye(why){if(full==='bye'&&KI)return;byeAt=why==='B'?Date.now():0;var n=
  film('bye','Bis bald'+(CFG.look.name?', '+CFG.look.name:''),n?'Heute '+hm(n*60)+' am PC':'Schlaf gut, PC',function(){if(why==='demo'&&!offline)kStop();else if(offline)dark()})}
 // Ganz dunkel, das Handy darf danach schlafen.
 function dark(){clearTimeout(byeT);if(!offline)return;$('off').style.display='block';if(sheet)close();closepop();if(page)go(0);if(full&&full!=='ring'){kStop();if(full)hideFull()}if(window.A5&&A5.gone)A5.gone()}
-function lost(){if(!offline||full==='ring')return dark();if(full==='bye')return KI?0:dark();if(CFG.look.bye&&last)bye('off');else dark()}
+function lost(){if(upWait())return;if(!offline||full==='ring')return dark();if(full==='bye')return KI?0:dark();if(CFG.look.bye&&last)bye('off');else dark()}
 function found(){clearTimeout(byeT);$('off').style.display='none';if(full==='bye')kStop();hello()}

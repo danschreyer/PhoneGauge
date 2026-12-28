@@ -41,6 +41,10 @@ sealed class Config
     /// <summary>1: Handy schonen, 0: volle Anzeige. Der Zeitpunkt der Wahl sagt dem Handy, ob sie neu ist, denn dort lässt sie sich auch ändern.</summary>
     public int eco { get; set; }
     public long ecot { get; set; }
+    /// <summary>Diese Version der App ist am Handy.</summary>
+    public string app { get; set; } = "";
+    /// <summary>1: von selbst nach neuen Versionen schauen.</summary>
+    public int upd { get; set; } = 1;
     /// <summary>So war das Handy vorher eingestellt, für das Entfernen.</summary>
     public Dictionary<string, string> before { get; set; } = [];
 

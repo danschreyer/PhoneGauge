@@ -13,6 +13,8 @@ record Toast(uint id, string k, string a, string t, string b, string at);
 sealed class Toasts(Action<char, string> reply)
 {
     readonly HashSet<uint> _seen = []; readonly HashSet<string> _icons = []; readonly SemaphoreSlim _one = new(1);
+    /// <summary>Welches Programm zu welcher Nachricht gehört, auch wenn sie am PC inzwischen weg ist.</summary>
+    readonly Dictionary<uint, (string app, string name, string[] texts)> _from = [];
     volatile bool _on; bool _first = true; long _next; string _last = "";
     /// <summary>Für die Messwerte: was Windows zum Zugriff sagt.</summary>
     public string State { get; private set; } = "aus";
@@ -60,13 +62,15 @@ sealed class Toasts(Action<char, string> reply)
         finally { _one.Release(); }
     }
 
-    static Toast? Read(UserNotification n)
+    Toast? Read(UserNotification n)
     {
         string app = "Windows", id = "windows";
         try { app = n.AppInfo.DisplayInfo.DisplayName; id = n.AppInfo.AppUserModelId; } catch (Exception e) when (e is COMException or NullReferenceException or InvalidOperationException) { }
         if (n.Notification.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric) is not { } b) return null;
         var text = b.GetTextElements().Select(x => x.Text.Trim()).Where(x => x != "").ToArray();
-        return text.Length == 0 ? null : new Toast(n.Id, AppInfo.KeyOf(id), Cut(app, 40), Cut(text[0], 120), Cut(string.Join("\n", text.Skip(1)), 600), n.CreationTime.LocalDateTime.ToString("HH:mm"));
+        if (text.Length == 0) return null;
+        lock (_from) { if (_from.Count > 300) foreach (var old in _from.Keys.Order().Take(150).ToArray()) _from.Remove(old); _from[n.Id] = (id, app, text); }
+        return new Toast(n.Id, AppInfo.KeyOf(id), Cut(app, 40), Cut(text[0], 120), Cut(string.Join("\n", text.Skip(1)), 600), n.CreationTime.LocalDateTime.ToString("HH:mm"));
     }
     static string Cut(string s, int n) => s.Length > n ? s[..(char.IsHighSurrogate(s[n - 1]) ? n - 1 : n)] + "…" : s;
 
@@ -79,6 +83,15 @@ sealed class Toasts(Action<char, string> reply)
             var b = new byte[s.Size]; using var r = s.AsStreamForRead(); await r.ReadExactlyAsync(b); reply('P', key + " " + Convert.ToBase64String(b));
         }
         catch (Exception e) when (e is COMException or NullReferenceException or InvalidOperationException or IOException or ArgumentException) { }
+    }
+
+    /// <summary>Öffnet das Programm zur Nachricht und räumt sie weg, so wie ein Klick am PC.</summary>
+    public async Task<bool> Open(uint id)
+    {
+        (string app, string name, string[] texts) f; lock (_from) if (!_from.TryGetValue(id, out f)) return false;
+        bool ok = await Task.Run(() => ToastOpen.Open(id, f.app, f.name, f.texts));
+        if (ok) try { await Remove(id); } catch (Exception e) when (e is COMException or ArgumentException) { }
+        return ok;
     }
 
     /// <param name="id">0 räumt alle weg.</param>

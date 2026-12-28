@@ -16,6 +16,8 @@ PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-
 - Soundboard und Stimmverzerrer, auch für Discord
 - Bericht nach jedem Spiel, Spielzeit und Rekorde
 - Wecker, Timer, Windows-Benachrichtigungen und Lampen über Home Assistant
+- Zwölf Hintergründe oder ein eigenes Bild, dazu Farben, Schriften und Kacheln zum Anpassen
+- Neue Versionen mit einem Tipp am Handy einrichten
 - Pixel, ein kleines Haustier, das oben in der Leiste wohnt
 
 ![Sechs Ansichten von PhoneGauge](bilder/ansichten-de.png)
@@ -38,7 +40,7 @@ Entwickelt wurde es für ein Samsung Galaxy A5 (2017). Auf anderen Handys ist es
 
 ## Daten
 
-Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet gehen nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und der Download der Treiber. Wer Lampen verbindet, spricht außerdem mit dem eigenen Home Assistant.
+Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet gehen nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und der Download der Treiber. Kurz nach dem Start und dann alle zwölf Stunden fragt das Programm bei api.github.com, ob es eine neue Version gibt. Mitgeschickt wird dabei nur der Name „PhoneGauge“, und GitHub sieht wie bei jedem Aufruf die IP-Adresse. Geladen wird eine neue Version erst, wenn du am Handy darauf tippst. Abschalten kann man das am Handy unter dem Zahnrad bei „Neue Version“, „Von selbst nachschauen“. Wer Lampen verbindet, spricht außerdem mit dem eigenen Home Assistant.
 
 ## Mit KI gemacht
 
@@ -48,6 +50,7 @@ Programmcode, Texte und Symbole sind mit Hilfe von KI entstanden (Claude von Ant
 
 - `android/build.sh` baut die App. Gebraucht werden node mit acorn, aapt und ein JDK. Der Schlüssel, mit dem die fertige App unterschrieben ist, liegt nicht hier. Das Skript erzeugt beim ersten Mal einen eigenen, eine so gebaute App lässt sich deshalb nicht über die fertige installieren.
 - `pc/` ist das Windows-Programm in C# mit .NET 10. Vorher `A5Monitor.apk` und `PresentMon.exe` (2.6.1, x64) nach `pc/payload/` legen, dann `dotnet publish -c Release`.
+- `signieren.sh` hängt die Unterschrift an die fertige EXE, ohne die das Programm kein Update annimmt. Der Schlüssel dazu ist nicht öffentlich. Wer selbst baut, trägt in `pc/Updater.cs` einen eigenen ein.
 - Sprachen liegen in `android/ui/sprachen/` und `pc/texte/`. Der Schlüssel ist immer der deutsche Text.
 - `test/unit` prüft die Logik, die Python-Dateien in `test/` bedienen die Handy-Seite in Chrome.
 

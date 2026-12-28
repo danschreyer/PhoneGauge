@@ -32,7 +32,7 @@ sealed class TrayContext : ApplicationContext
         _phoneMic.Connected = () => _server.HasClient; _phoneMic.Ask = on => _server.Reply('U', on ? "1" : "0"); _server.OnAudio = _phoneMic.Feed;
         _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
-        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); };
+        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); Greet(); };
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); else _rule.Fresh(); };
         _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = T("PC-Anzeige"), ContextMenuStrip = new ContextMenuStrip(), Visible = true };
         Menu();
@@ -42,6 +42,7 @@ sealed class TrayContext : ApplicationContext
         _server.Start();
         _fps.Start(Path.Combine(Program.InstallDir, "PresentMon.exe"));
         new Thread(MeasureLoop) { IsBackground = true, Name = "werte" }.Start();
+        _ = UpdateLoop();
         new Thread(PhoneLoop) { IsBackground = true, Name = "handy" }.Start();
     }
 
@@ -189,6 +190,12 @@ sealed class TrayContext : ApplicationContext
             case "notify": _toasts.Want(n == 1); return true;
             case "toasts": await _toasts.SendAll(); return true;
             case "toastclose": await _toasts.Remove(uint.TryParse(a, out uint id) ? id : 0); await _toasts.SendAll(); return true;
+            case "toastopen": if (!await _toasts.Open(uint.TryParse(a, out uint which) ? which : 0)) Say(T("Zu dieser Nachricht lässt sich kein Programm öffnen.")); return true;
+            case "bgpick": Wallpaper.Pick(() => _server.Reply('J', Wallpaper.Json(true)), Say); return true;
+            case "bgpic": _server.Reply('J', Wallpaper.Json(false)); return true;
+            case "updask": _ = LookForUpdate(true); return true;
+            case "updauto": Config.Now.upd = n; Config.Now.Save(); Up(_up with { auto = n }); if (n == 1) _ = LookForUpdate(false); return true;
+            case "update": _ = Task.Run(GetUpdate); return true;
             case "lampsetup": Lamps(); Say(T("Am PC ist jetzt ein Fenster dafür offen.")); return true;
             case "lamps": _server.Reply('K', JsonSerializer.Serialize(await _home.List())); return true;
             case "lamp" or "lampdim" or "lampct" or "lampcol" or "lampsoff": if (await _home.Do(c) is { } dark) Say(dark); return true;
@@ -200,6 +207,69 @@ sealed class TrayContext : ApplicationContext
         }
         return false;
     }
+    /* ---------- Neue Version ---------- */
+    UpState _up = new("none", "", Version, 0, Config.Now.upd); Updater.Found? _found; int _updating; string? _failed = Parts.FailedUpdate();
+    readonly bool _wasUpdated = Config.Now.app != "" && Config.Now.app != Version; bool _toldUpdate;
+    void Up(UpState s) { _up = s with { ask = false, t = null }; _server.Reply('V', JsonSerializer.Serialize(s)); }
+
+    /// <summary>Was ein frisch verbundenes Handy über Versionen wissen soll.</summary>
+    void Greet()
+    {
+        if (_failed is { } f) { _failed = null; Up(_up with { st = "err", t = T("Version {0} lief hier nicht. Die alte läuft weiter.", f) }); _up = _up with { st = _found == null ? "none" : "new" }; }
+        // Erst wenn auch die App am Handy neu ist, ist alles fertig.
+        else if (_wasUpdated && !_toldUpdate && Config.Now.app == Version) { _toldUpdate = true; var s = _up; Up(_up with { st = "ok" }); _up = s; if (s.st == "new") _server.Reply('V', JsonSerializer.Serialize(s)); }
+        else _server.Reply('V', JsonSerializer.Serialize(_up));
+    }
+
+    async Task UpdateLoop()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(90));
+        // Der Vorgang, der diese Version eingerichtet hat, ist jetzt sicher zu Ende.
+        try { if (Directory.Exists(Updater.Dir)) Directory.Delete(Updater.Dir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        while (!_quit) { if (Config.Now.upd == 1 && !_asleep) await LookForUpdate(false); await Task.Delay(TimeSpan.FromHours(12)); }
+    }
+
+    async Task LookForUpdate(bool ask)
+    {
+        if (_updating == 1) return;
+        try { _found = await Updater.Look(System.Version.Parse(Version)); if (_updating == 0) Up(_up with { st = _found == null ? "none" : "new", v = _found?.Name ?? "", ask = ask }); }
+        catch (Exception e) { Log.Write("Neue Version: " + e.GetType().Name + " " + e.Message); if (ask) Say(T("GitHub ist gerade nicht erreichbar.")); }
+    }
+
+    async Task GetUpdate()
+    {
+        if (_found is not { } f || Interlocked.Exchange(ref _updating, 1) == 1) return;
+        string? why = null;
+        try
+        {
+            Up(_up with { st = "load", p = 0 }); var data = await Updater.Load(f, p => Up(_up with { st = "load", p = p }));
+            if (!Updater.Genuine(data)) why = T("Die geladene Datei ist nicht echt und wurde verworfen.");
+            else
+            {
+                Directory.CreateDirectory(Updater.Dir); File.WriteAllBytes(Updater.File, data);
+                if (!System.Version.TryParse(FileVersionInfo.GetVersionInfo(Updater.File).FileVersion, out var v) || Updater.Norm(v) != f.Version) why = T("In der Datei steckt eine andere Version, als dransteht.");
+            }
+            if (why == null)
+            {
+                Log.Write("Update: " + f.Name + " geladen und geprüft"); Up(_up with { st = "go" }); await Task.Delay(700);
+                using var p = Process.Start(new ProcessStartInfo(Updater.File, "--update") { UseShellExecute = false, WorkingDirectory = Program.InstallDir }); _ui.Post(_ => Quit(), null); return;
+            }
+        }
+        catch (Exception e) { Log.Write("Update: " + e); why = T("Die neue Version ließ sich nicht laden. Die alte läuft weiter."); }
+        try { File.Delete(Updater.File); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Log.Write("Update: " + why); Up(_up with { st = "err", p = 0, t = why }); _up = _up with { st = "new" }; _updating = 0; _server.Reply('V', JsonSerializer.Serialize(_up));
+    }
+
+    int _appTries; long _appNext;
+    /// <summary>Nach einem Update hat das Handy noch die alte App. Die neue kommt über das Kabel darauf, ohne dass dort jemand tippen muss.</summary>
+    void RenewApp()
+    {
+        if (Config.Now.app == Version || _appTries >= 3 || Environment.TickCount64 < _appNext || _phone.Find() != PhoneState.Ready || _phone.InCall()) return;
+        bool shown = _server.HasClient; _appNext = Environment.TickCount64 + 60_000; _appTries++;
+        var (ok, text) = _phone.Install(Path.Combine(Program.InstallDir, "A5Monitor.apk")); Log.Write("Handy: neue App " + (ok ? "ist drauf" : text));
+        if (ok) { Config.Now.app = Version; Config.Now.Save(); if (shown) _rule.Fresh(); } else Say(SetupForm.Why(text));
+    }
+
     void SendDevices() => _server.Reply('O', JsonSerializer.Serialize(_desk.Devices()));
     volatile Media? _lastMedia;
 
@@ -228,6 +298,7 @@ sealed class TrayContext : ApplicationContext
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }
+        bool alive = false;
         while (!_quit)
         {
             try
@@ -254,6 +325,8 @@ sealed class TrayContext : ApplicationContext
             catch (Exception e) { if (e.Message != lastError) Log.Write("Messung: " + e); lastError = e.Message; }
             try { Cost.Of("Tongeräte", () => { _desk.Watch(); return 0; }); } catch (Exception e) { if (e.Message != lastDesk) Log.Write("Tongeräte: " + e.Message); lastDesk = e.Message; }
             _toasts.Watch();
+            // Daran sieht ein Update, dass diese Version wirklich läuft.
+            if (!alive && Environment.TickCount64 - started > 5000) { alive = true; try { File.WriteAllText(Updater.Alive, Version); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
             _tick.WaitOne(1000);
         }
     }
@@ -272,6 +345,7 @@ sealed class TrayContext : ApplicationContext
         while (!_quit)
         {
             string text;
+            if (!_asleep && !_paused) RenewApp();
             if (_asleep || _paused) text = _paused ? T("Pausiert") : T("PC schläft");
             else if (_server.HasClient) { text = T("Handy verbunden"); linked = Environment.TickCount64; }
             else

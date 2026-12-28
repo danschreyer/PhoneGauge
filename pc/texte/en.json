@@ -237,5 +237,14 @@
 "Verlass die Anzeige wie jede andere App. Zurück kommst du über das App-Symbol am Handy oder am PC über „Am Handy zeigen“.": "Leave the display like any other app. To return, tap the app icon on the phone or choose “Show on the phone” on the PC.",
 "Am Handy zeigen": "Show on the phone",
 "Am Handy ist die Anzeige gerade zu": "The display is closed on the phone",
-"Am Handy wird telefoniert": "The phone is in a call"
+"Am Handy wird telefoniert": "The phone is in a call",
+"Bild für den Hintergrund am Handy": "Picture for the phone background",
+"Bilder": "Pictures",
+"Dieses Bild lässt sich nicht öffnen.": "This picture cannot be opened.",
+"Zu dieser Nachricht lässt sich kein Programm öffnen.": "There is no program to open for this message.",
+"Version {0} lief hier nicht. Die alte läuft weiter.": "Version {0} did not run here. The old one keeps running.",
+"GitHub ist gerade nicht erreichbar.": "GitHub cannot be reached right now.",
+"Die geladene Datei ist nicht echt und wurde verworfen.": "The downloaded file is not genuine and was discarded.",
+"In der Datei steckt eine andere Version, als dransteht.": "The file contains a different version than it says.",
+"Die neue Version ließ sich nicht laden. Die alte läuft weiter.": "The new version could not be downloaded. The old one keeps running."
 }

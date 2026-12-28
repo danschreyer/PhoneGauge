@@ -289,6 +289,7 @@ sealed class SetupForm : Form
             var phone = new Phone(Parts.Adb); phone.Choose(p.serial); if (Config.Now.serial != p.serial) Config.Now.before.Clear(); Config.Now.serial = p.serial; Config.Now.model = p.title; Config.Now.only = _only; Config.Now.eco = _eco ? 1 : 0; Config.Now.ecot = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); Config.Now.Save();
             var (ok, text) = await Task.Run(() => phone.Install(Path.Combine(Program.InstallDir, "A5Monitor.apk")));
             if (!ok) { Log.Write("App: " + text); throw new InvalidOperationException(Why(text)); }
+            Config.Now.app = Program.Version; Config.Now.Save();
             _state.Text = T("Handy wird eingestellt …"); await Task.Run(() => phone.Prepare(_only)); await Task.Run(Parts.Start);
         }
         finally { _busy = false; _next.Enabled = _prev.Enabled = true; }
