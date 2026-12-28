@@ -23,9 +23,9 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"look\":{\"name\":\"Alex\"},\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
-    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
+    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(2600);pg.screenshot(path=f"{o}/begruessung.png");ok("Alex" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(4200);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
     def touch(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
     def mid(s): r=pg.locator(s).first.bounding_box();assert r,s;return r["x"]+r["width"]/2,r["y"]+r["height"]/2
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     o2.save(f"{o}/px-klein.png")
     # Sprechblase: jeder Satz passt, nichts überlappt
     go();worst=[]
-    for t in pg.evaluate("[].concat.apply([],Object.keys(_t.SAY).map(function(k){return _t.SAY[k]})).concat(_t.EGG.map(function(g){return g[2]})).concat(['Schon 12 Std 45 Min am PC heute. Streck dich mal!','Daniel! Schau mal her. War nur Spaß.'])"):
+    for t in pg.evaluate("[].concat.apply([],Object.keys(_t.SAY).map(function(k){return _t.SAY[k]})).concat(_t.EGG.map(function(g){return g[2]})).concat(['Schon 12 Std 45 Min am PC heute. Streck dich mal!','Alex! Schau mal her. War nur Spaß.'])"):
         ok2=pg.evaluate("t=>_t.tell(t)",t);r=pg.evaluate("(function(){var s=document.getElementById('say'),a=s.getBoundingClientRect(),d=document.getElementById('clock').getBoundingClientRect(),p=document.getElementById('pet').getBoundingClientRect(),h=s.offsetHeight,u=innerWidth/100;return [a.left-d.right,h/u,s.scrollWidth-s.clientWidth]})()")
         if not ok2 or r[0]<-1 or r[1]>5.2 or r[2]>8: worst.append((t,r))
     ok(not worst,"alle Sätze passen in die Leiste",worst[:4])

@@ -88,6 +88,17 @@ static void MixerTest() {
   for (int i = 0; i < 60 * 600; i++) { double x = i / 60d; dr.Line(FormattableString.Invariant($"dwm.exe,5,0x0,0,0,Hardware: Legacy Flip,{x * 995},16.7,10"), 100 + Math.Ceiling(x)); } r = dr.ReadShown(3, 60, 700); Ok(r!.v.All(x => x is >= 58 and <= 60), "Uhren laufen auseinander " + V(r));
   // adb
   var d = Phone.ParseDevices("* daemon started successfully\r\nList of devices attached\r\n52003abc\tdevice\r\nxyz\tunauthorized\r\n\r\n"); Ok(d.Count == 2 && d[0] == ("52003abc", "device") && d[1].state == "unauthorized", "Geräteliste");
+  // Nur das gewählte Handy wird angesprochen, das A5 aus älteren Versionen wird übernommen
+  string adbsh = Path.Combine(Program.DataDir, "adb.adbsh"), devs = Path.Combine(Program.DataDir, "devs"), seen = Path.Combine(Program.DataDir, "seen");
+  File.WriteAllText(adbsh, $"#!/bin/bash\necho \"$*\" >> {seen}\nif [ \"$1\" = devices ]; then cat {devs}; exit; fi\ncase \"$2-$4\" in PIX*manufacturer*) printf 'Google\\nPixel 7a\\n35\\n15\\n';; A5*manufacturer*) printf 'samsung\\nSM-A520F\\n26\\n8.0.0\\n';; PIX*model*) echo 'Pixel 7a';; A5*model*) echo SM-A520F;; *timeout*) echo 15000;; *stay_on*) echo 3;; *get-disabled*) echo false;; esac\n"); File.SetUnixFileMode(adbsh, (UnixFileMode)0b111_101_101);
+  var ph = new Phone(adbsh); File.WriteAllText(devs, "PIX\tdevice\n"); Ok(ph.Find() == PhoneState.OtherPhone && ph.Serial == null && Config.Now.serial == "", "fremdes Handy bleibt unberührt");
+  File.WriteAllText(devs, "PIX\tdevice\nA5\tdevice\nX\tunauthorized\n"); Ok(ph.Find() == PhoneState.Ready && ph.Serial == "A5" && Config.Now.serial == "A5" && Config.Now.model == "Samsung SM-A520F", "A5 aus älterer Version übernommen");
+  var li = ph.List(); Ok(li.Count == 3 && li[0] is { title: "Google Pixel 7a", sdk: 35, android: "15" } && li[2].state == PhoneState.NeedsPermission, "Auswahl der Handys");
+  Config.Now.serial = "PIX"; File.WriteAllText(devs, "A5\tdevice\n"); Ok(new Phone(adbsh).Find() == PhoneState.OtherPhone, "A5 zählt nicht, wenn ein anderes gewählt ist");
+  File.WriteAllText(devs, "PIX\tdevice\n"); ph = new Phone(adbsh); ph.Find(); ph.Prepare(true); Ok(Config.Now.before.Count == 2 && Config.Now.before["stay_on_while_plugged_in"] == "3" && Config.Now.before["lock"] == "false", "alte Handy-Einstellungen gemerkt");
+  File.Delete(seen); ph.Uninstall(); var log = File.ReadAllText(seen); Ok(log.Contains("stay_on_while_plugged_in 3") && log.Contains("screen_off_timeout 30000") && log.Contains("set-disabled false"), "und beim Entfernen zurückgestellt");
+  File.Delete(seen); File.WriteAllText(devs, ""); // Sprache
+  var day = new DateTime(2026, 12, 26); Lang.Use("de"); Ok(T("Handy verbunden") == "Handy verbunden" && Lang.Date(day).StartsWith("Sa"), "Deutsch " + Lang.Date(day)); Lang.Use("en"); Ok(T("Handy verbunden") == "Phone connected" && T("wird geladen, {0} %", 5) == "loading, 5 %" && Lang.Date(day) == "Sat, Dec 26", "Englisch " + Lang.Date(day)); Lang.Use("xx"); Ok(Lang.Code == "en", "unbekannte Sprache wird Englisch"); Lang.Use("de");
   // Claude: nur die eigene Statuszeile verschwindet
   var w1 = Claude.Without("{\"model\":\"ü\", /*x*/ \"statusLine\":{\"type\":\"command\",\"command\":\"powershell -File C:/x/claude-statusline.ps1\"},}"); Ok(w1 != null && w1.Contains("\"ü\"") && !w1.Contains("statusLine"), "Claude-Statuszeile weg");
   Ok(Claude.Without("{\"statusLine\":{\"type\":\"command\",\"command\":\"meins\"}}") == null && Claude.Without("{}") == null, "eigene Statuszeile bleibt");

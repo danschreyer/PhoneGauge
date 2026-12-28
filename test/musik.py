@@ -23,9 +23,9 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"hide\":{}}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"look\":{\"name\":\"Alex\"},\"hide\":{}}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
-    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
+    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(2600);pg.screenshot(path=f"{o}/begruessung.png");ok("Alex" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(4200);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
     def touch(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
     def mid(s): r=pg.locator(s).first.bounding_box();assert r,s;return r["x"]+r["width"]/2,r["y"]+r["height"]/2
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     vis=lambda s: pg.evaluate("s=>{var e=document.querySelector(s);return !!e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'}",s)
     wait=pg.wait_for_timeout;js=pg.evaluate;PNG=js("(()=>{var c=document.createElement('canvas');c.width=c.height=48;var x=c.getContext('2d');x.fillStyle='#e33';x.arc(24,24,22,0,7);x.fill();return c.toDataURL().split(',')[1]})()")
     line=lambda k,v: js("a=>onLine(a[0],a[1])",[k,v]);fg=lambda n: dict(d(1)["x"],fg=n)
-    pg.reload();data();wait(3300);data();s=sent();ok("autopause 1" in s and "viz 1" in s,"beim Verbinden",s)
+    pg.reload();data();wait(6200);data();s=sent();ok("autopause 1" in s and "viz 1" in s,"beim Verbinden",s)
     for i in range(12): line("S",[abs(round(90*math.sin(i/3+k/2))) for k in range(16)]);wait(70)
     px=js("(()=>{var c=document.getElementById('sviz'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=0;for(var i=3;i<p.length;i+=4)if(p[i])n++;return n/(p.length/4)})()");ok(px>.1,"Balken tanzen",round(px,2));shot("mu-start")
     line("S",[0]*16);wait(1800);data(media=None);wait(100);ok("viz 0" in sent(),"ohne Musik keine Messung")
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     shot("mu-tasten-voll");js("_t.go(0)");data();wait(400);hold("#key0");tap("[data-tap='keyto:0:shot']");tap("#pbox .ib");sent();tap("#key0");ok(sent()==["keys win+print"],"Bildschirmfoto auf der Startseite");js("_t.go(8)");wait(500);tap("#p8 [data-tap=musicset]");ok("lrclib" in pg.inner_text("#pbox"),"Musik einstellen");tap("[data-tap='set:autopause=0']");ok("autopause 0" in sent(),"Pause bei Videos aus")
     c=js("CFGS");pg.add_init_script("window.CFGS="+repr(c));pg.reload();data();wait(400);s=sent();ok("appicon EEEE0001" in s and "autopause 0" in s and js("_t.cfg().deck.size")==12,"nach Neustart alles da",s)
     # Das Bild wandert gegen Einbrennen: In keiner Lage darf am Rand der Hintergrund durchscheinen.
-    wait(3500);js("_t.go(0)");wait(400);tap("#tiles .card:nth-child(2)");wait(500)
+    wait(5600);js("_t.go(0)");wait(400);tap("#tiles .card:nth-child(2)");wait(500)
     for x,y in [(-1,-1),(1,1),(-1,1),(1,-1)]:
         js("a=>{var e=document.getElementById('shift');e.style.transition='none';e.style.transform='translate('+a[0]+'rem,'+a[1]+'rem)'}",[x,y])
         n=js("['sheet','pop'].map(function(i){var e=document.getElementById(i),s=e.style.display;if(i==='pop')e.style.display='flex';var r=e.getBoundingClientRect();e.style.display=s;return r.left<=0&&r.top<=0&&r.right>=innerWidth&&r.bottom>=innerHeight})");ok(n==[True,True],f"randlos bei {x},{y}",n)

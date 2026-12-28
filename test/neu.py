@@ -23,9 +23,9 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"look\":{\"name\":\"Alex\"},\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
-    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
+    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(2600);pg.screenshot(path=f"{o}/begruessung.png");ok("Alex" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(4200);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
     def touch(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
     def mid(s): r=pg.locator(s).first.bounding_box();assert r,s;return r["x"]+r["width"]/2,r["y"]+r["height"]/2
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     tap("[data-tap=speak]");ok("Grad" in pg.evaluate("SP"),"Vorlesen",pg.evaluate("SP"));tap("#p7 [data-tap=drink]");ok(pg.evaluate("_t.cfg().drink.n")==1,"Trinken gezählt");wait(3400)
     # Einstellungen
     pg.evaluate("_t.go(8)");data();wait(400);shot("neu-einstellungen")
-    for k in "homeset keysset pageset lookset fxset warnset drinkset lightset soundset priceset petset backset".split(): tap(f"#p8 [data-tap={k}]");ok(vis("#pbox"),k);shot("set-"+k);tap("#pbox .ib")
+    for k in "homeset keysset pageset lookset fxset warnset drinkset lightset soundset langset petset backset".split(): tap(f"#p8 [data-tap={k}]");ok(vis("#pbox"),k);shot("set-"+k);tap("#pbox .ib")
     tap("#p8 [data-tap=lightset]");tap("[data-tap=broom]");ok(pg.evaluate("BR")==-2,"Licht im Zimmer");tap("#pbox .ib")
     for t in ("mitternacht","neon","retro"):
         pg.evaluate("_t.go(8)");wait(500);tap("#p8 [data-tap=lookset]");tap(f"[data-tap='theme:{t}']");tap("[data-tap='set:look.heat=0']");tap("#pbox .ib");pg.evaluate("_t.go(0)");data();wait(1300);shot("design-"+t)
@@ -75,5 +75,5 @@ with sync_playwright() as p:
     # Ruhebild, Albumfarben, Abschied
     im=pg.evaluate("(()=>{var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');x.fillStyle='#c0207a';x.fillRect(0,0,32,64);x.fillStyle='#2060d0';x.fillRect(32,0,32,64);return c.toDataURL('image/jpeg').split(',')[1]})()");pg.evaluate("b=>onArt(b)",im);data();wait(1900);shot("neu-albumfarben")
     pg.evaluate("_t.touch(700000)");idle=dict(d(1)["x"],idle=700);data(fps=None,x=idle);wait(900);ok(X()["full"]=="saver","Ruhebild");shot("neu-ruhebild");sent();tap("#sck");wait(500);ok(X()["full"]==None and not vis("#pbox") and not vis("#sheet"),"Tippen weckt nur auf")
-    pg.evaluate("onLine('B',{})");wait(1300);shot("neu-abschied");pg.evaluate("onOffline()");ok(X()["full"]==None,"danach schwarz")
+    pg.evaluate("onLine('B',{})");wait(2500);shot("neu-abschied");pg.evaluate("onOffline()");wait(3000);ok(X()["full"]==None and pg.evaluate("document.getElementById('off').style.display")=="block","danach schwarz")
     ok(not errs,"keine Fehler auf der Seite",errs);print("ALLES OK" if not bad else f"{bad} Fehler");b.close()

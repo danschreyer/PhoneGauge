@@ -44,7 +44,7 @@ function pet(d){var e=$('pet');e.style.display=CFG.pet.on?'':'none';if(!CFG.pet.
 
 /* Einlagen: ab und zu passiert etwas, selten etwas Besonderes */
 var ACTS={jump:1500,spin:1100,look:2700,hide:4100,sneeze:1600,walk:7100,dizzy:2600,eat:1600,rain:6100,ufo:6100,twin:7100};
-function petDo(a){if(petAct||!ACTS[a]||/walk|twin/.test(a)&&$('say').parentNode.clientWidth<16*window.innerWidth/100)return false;petAct=a;petFx=a==='ufo'||a==='twin'?a:'';petDraw();clearTimeout(petActT);petActT=setTimeout(function(){petAct='';petFx='';petDraw()},ACTS[a]);return true}
+function petDo(a){if(petAct||!ACTS[a]||/walk|twin/.test(a)&&$('say').parentNode.clientWidth<16*rem())return false;petAct=a;petFx=a==='ufo'||a==='twin'?a:'';petDraw();clearTimeout(petActT);petActT=setTimeout(function(){petAct='';petFx='';petDraw()},ACTS[a]);return true}
 function petSee(){return CFG.pet.on&&!offline&&!full&&!sheet&&!pop&&!note}
 function petLife(d){var now=Date.now();if(!petNextAct){petNextAct=now+20000;petNextSay=now+(CFG.pet.talk>1?60000:180000)}if(!petSee())return;
  if(now>petNextAct){petNextAct=now+25000+rnd(50000);if(petState!=='sleep')petDo(!rnd(25)?['ufo','twin','rain'][rnd(3)]:petState==='music'?['spin','jump'][rnd(2)]:['jump','spin','look','look','hide','sneeze','walk'][rnd(7)])}
@@ -53,7 +53,7 @@ function petLife(d){var now=Date.now();if(!petNextAct){petNextAct=now+20000;petN
 
 /* Sprechblase: links neben dem Tier im freien Teil der Leiste */
 var sayT=0;
-function petTell(t){var e=$('say'),u=window.innerWidth/100;if(!t||!CFG.pet.on||offline||full)return false;
+function petTell(t){var e=$('say'),u=rem();if(!t||!CFG.pet.on||offline||full)return false;
  // Der Satz darf bis zur Uhr reichen, das Datum macht so lange Platz. Mehr als zwei Zeilen passen nicht.
  var room=($('pet').getBoundingClientRect().left-$('clock').getBoundingClientRect().right)/u-2,line=.86,one=t.length*line+2.6,need=Math.ceil(t.length/2+5)*line+2.6;if(room<Math.min(one,need))return false;
  e.style.whiteSpace=one<=Math.min(room,16)?'nowrap':'normal';e.style.width=one<=Math.min(room,16)?'auto':Math.min(room,need)*u+'px';e.textContent=t;e.className='in';$('bar').className=$('date').getBoundingClientRect().right>e.getBoundingClientRect().left-u?'talk':'';clearTimeout(sayT);sayT=setTimeout(petShut,4200+t.length*70);return true}

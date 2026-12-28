@@ -48,12 +48,12 @@ sealed class Home(string file, HttpMessageHandler? handler = null)
     /// <returns>null, wenn alles passt, sonst ein Satz zum Anzeigen.</returns>
     public async Task<string?> Connect(string url, string token)
     {
-        if (Clean(url) is not { } u) return "Die Adresse passt so nicht. Sie sieht etwa so aus: http://homeassistant.local:8123";
+        if (Clean(url) is not { } u) return T("Die Adresse passt so nicht. Sie sieht etwa so aus: http://homeassistant.local:8123");
         token = token.Trim(); if (token == "" && u == Url && Ready) token = Token();
-        if (token == "" || token.Any(c => c is < '!' or > '~')) return "Der Schlüssel fehlt oder enthält Leerzeichen.";
+        if (token == "" || token.Any(c => c is < '!' or > '~')) return T("Der Schlüssel fehlt oder enthält Leerzeichen.");
         var (json, err) = await Call(HttpMethod.Get, u, token, "/api/states", null);
         if (json == null) return err;
-        try { Parse(json); } catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { return "Unter dieser Adresse antwortet etwas anderes als Home Assistant."; }
+        try { Parse(json); } catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { return T("Unter dieser Adresse antwortet etwas anderes als Home Assistant."); }
         _s = new State { url = u, token = Convert.ToBase64String(Lock(Encoding.UTF8.GetBytes(token))) };
         File.WriteAllText(file, JsonSerializer.Serialize(_s)); Log.Write("Lampen: verbunden");
         return null;
@@ -67,11 +67,11 @@ sealed class Home(string file, HttpMessageHandler? handler = null)
             using var r = new HttpRequestMessage(m, url + path); r.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             if (body != null) r.Content = new StringContent(body, Encoding.UTF8, "application/json");
             using var a = await _http.SendAsync(r);
-            if (a.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return (null, "Home Assistant nimmt den Schlüssel nicht an.");
-            if (!a.IsSuccessStatusCode) return (null, $"Home Assistant meldet einen Fehler ({(int)a.StatusCode}).");
+            if (a.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return (null, T("Home Assistant nimmt den Schlüssel nicht an."));
+            if (!a.IsSuccessStatusCode) return (null, T("Home Assistant meldet einen Fehler ({0}).", (int)a.StatusCode));
             return (await a.Content.ReadAsStringAsync(), "");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return (null, "Home Assistant ist gerade nicht erreichbar."); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return (null, T("Home Assistant ist gerade nicht erreichbar.")); }
     }
 
     static int? Int(JsonElement a, string name) => a.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? (int)Math.Round(v.GetDouble()) : null;
@@ -100,14 +100,14 @@ sealed class Home(string file, HttpMessageHandler? handler = null)
         var (json, err) = await Call(HttpMethod.Get, Url, Token(), "/api/states", null);
         if (json == null) return new LampReply(true, err, []);
         try { var l = Parse(json); lock (_ids) { _ids.Clear(); foreach (var (id, x) in l) _ids[x.k] = id; } return new LampReply(true, "", l.Select(x => x.lamp).ToArray()); }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { Log.Write("Lampen: " + e.Message); return new LampReply(true, "Die Antwort von Home Assistant ist nicht lesbar.", []); }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException) { Log.Write("Lampen: " + e.Message); return new LampReply(true, T("Die Antwort von Home Assistant ist nicht lesbar."), []); }
     }
 
     /// <summary>Befehle vom Handy: lamp KEY 0|1|2 (2 schaltet um), lampdim KEY %, lampct KEY Kelvin, lampcol KEY RRGGBB, lampsoff.</summary>
     /// <returns>Satz fürs Handy, wenn es nicht ging.</returns>
     public async Task<string?> Do(string[] c)
     {
-        if (!Ready) return "Die Lampen sind am PC noch nicht eingerichtet.";
+        if (!Ready) return T("Die Lampen sind am PC noch nicht eingerichtet.");
         // Der Reihe nach, sonst überholt beim Dimmen ein alter Wert den neuen.
         await _one.WaitAsync();
         try
@@ -115,7 +115,7 @@ sealed class Home(string file, HttpMessageHandler? handler = null)
             if (c[0] == "lampsoff") return await Service("light", "turn_off", new() { ["entity_id"] = "all" });
             string? id; lock (_ids) id = _ids.GetValueOrDefault(c[1]);
             if (id == null) { await List(); lock (_ids) id = _ids.GetValueOrDefault(c[1]); }
-            if (id == null) return "Diese Lampe gibt es in Home Assistant nicht mehr.";
+            if (id == null) return T("Diese Lampe gibt es in Home Assistant nicht mehr.");
             string domain = id[..id.IndexOf('.')]; var d = new Dictionary<string, object> { ["entity_id"] = id };
             if (c[0] == "lamp") return await Service(domain, c[2] switch { "0" => "turn_off", "1" => "turn_on", _ => "toggle" }, d);
             if (domain != "light") return null;

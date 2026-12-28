@@ -1,28 +1,30 @@
-# PC-Anzeige für das Galaxy A5 (2017)
+# PC-Anzeige / PC Display
 
-`PC-Anzeige-Einrichten.exe` am PC doppelklicken und den Schritten folgen. Mehr braucht es nicht.
+*English below.*
 
-## Aufbau
-- `android/`: App (`build.sh` baut die APK). Zeigt `assets/index.html` und holt die Werte über das USB-Kabel (adb reverse, Port 47800).
-- `pc/`: Windows-Programm in C# (.NET 10). `dotnet publish -c Release` baut die eine EXE. Sie ist Einrichtung und Dauerprogramm zugleich. Vorher müssen `PawnIO_setup.exe`, `PresentMon.exe` (2.6.1, x64) und `A5Monitor.apk` in `pc/payload/` liegen.
-- `test/`: `unit` prüft die Logik, `shot.py` macht Bilder der Anzeige.
-- `android/signing.keystore`: Schlüssel der App. Ohne ihn lassen sich spätere Versionen nicht über die alte installieren.
+Ein altes Android-Handy hängt per USB am Windows-PC und zeigt live FPS, Auslastung, Temperaturen, Lüfter und Musik. Dazu gibt es Tasten für Lautstärke, Programme, Soundboard und Lampen. Es geht mit dem PC an und wieder aus.
 
-## Am PC
-Installiert nach `C:\Program Files\A5Monitor`, startet über die Windows-Aufgabe `A5Monitor` bei der Anmeldung.
-Protokoll und Schlüssel liegen in `%LOCALAPPDATA%\A5Monitor`.
+## Einrichten
+`PC-Anzeige-3.0-Setup.exe` starten, Sprache wählen und den Schritten folgen. Das Programm lädt die Treiber beim Hersteller und zeigt mit Bildern, wie man das USB-Debugging am Handy einschaltet. Gebraucht werden Windows 10 oder 11 (64 Bit), ein Handy ab Android 5 und ein Datenkabel.
 
-## Tagebuch und Extras
-`pc/Diary.cs` sammelt Tage, Spielzeiten und Rekorde in `tagebuch.json`, `pc/Extras.cs` misst Netz und Ping und beendet Programme auf Wunsch vom Handy. Die Handy-Seite entsteht aus den Teilen in `android/ui`. `test/shot.py` und `test/neu.py` bedienen sie in Chrome, `packen.sh` legt eine fertige Version ab.
+Die Datei ist nicht mit einem gekauften Zertifikat unterschrieben. Windows zeigt deshalb beim ersten Start „Der Computer wurde durch Windows geschützt“. Über „Weitere Informationen“ und „Trotzdem ausführen“ geht es weiter.
 
-## Musik, Soundboard und Tasten
-`pc/Sound.cs` misst Balken und Pegel (nur solange das Handy danach fragt), schaltet Geräte um und spielt das Soundboard aus `Dokumente\PC-Anzeige Geräusche`. Damit Freunde mithören, lädt es auf Wunsch den Treiber VB-CABLE (Donationware, https://vb-audio.com/Cable/) beim Hersteller, prüft die Unterschrift und öffnet dessen Einrichtung. `pc/Lyrics.cs` holt Songtexte von lrclib.net, `pc/Deck.cs` und `pc/KeyNames.cs` starten Programme und drücken Tastenkürzel. Am Handy steckt das alles in `android/ui/musik.js`, geprüft mit `test/musik.py`.
+Entfernen: in Windows unter „Installierte Apps“ oder über das Symbol neben der Uhr.
 
-## Nachrichten, Lampen, Akkus
-`pc/Toasts.cs` reicht Windows-Benachrichtigungen ans Handy weiter, ihr Inhalt steht nie im Protokoll. `pc/Home.cs` steuert Lampen über die REST-Schnittstelle von Home Assistant; Adresse und Schlüssel gibt man im Fenster aus `pc/LampForm.cs` ein, der Schlüssel liegt mit dem Windows-Konto verschlüsselt in `homeassistant.json`. `pc/Battery.cs` liest den Akkustand von Bluetooth-Geräten. Am Handy: `android/ui/mehr.js`, geprüft mit `test/mehr.py`.
+## Daten
+Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet geht nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und auf Wunsch der Download der Treiber.
 
-## Lautstärke bis 200 %
-Windows erlaubt pro Programm höchstens 100 %. `pc/Mixer.cs` stellt für mehr das Gerät lauter und alle anderen Programme im selben Maß leiser. Der Stand liegt in `lautstaerke.json`, Beenden und Entfernen stellen alles zurück.
+## Setup
+Run `PC-Anzeige-3.0-Setup.exe`, pick a language and follow the steps. The program downloads the drivers from their makers and shows with pictures how to turn on USB debugging. You need Windows 10 or 11 (64 bit), a phone with Android 5 or newer and a USB data cable.
 
-## Fremde Teile
-LibreHardwareMonitorLib (MPL 2.0), PawnIO, PresentMon (MIT), NAudio (MIT), Android Platform Tools (Download von Google).
+The file is not signed with a purchased certificate, so Windows shows “Windows protected your PC” on first start. Choose “More info” and “Run anyway”. To remove it, use “Installed apps” in Windows or the icon next to the clock.
+
+All data stays on the PC and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and driver downloads use the internet.
+
+## Bauen / Build
+- `android/build.sh` baut die App (braucht node mit acorn, aapt, JDK). `android/signing.keystore` ist der Schlüssel der App. Er gehört nie in ein öffentliches Paket, und ohne ihn lassen sich neue Versionen nicht über alte installieren.
+- `pc/`: C#, .NET 10. `A5Monitor.apk` und `PresentMon.exe` (2.6.1, x64) nach `pc/payload/` legen, dann `dotnet publish -c Release`.
+- Sprachen: `android/ui/sprachen/xx.json` und `pc/texte/xx.json`, Schlüssel ist der deutsche Text. `join.sh` und `pc/texte/pruefen.py` melden, was fehlt.
+- `test/`: `unit` prüft die Logik, die Python-Dateien bedienen die Handy-Seite in Chrome. `packen.sh` legt eine fertige Version ab.
+
+Fremde Teile und ihre Lizenzen: `LIZENZEN.txt`

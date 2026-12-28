@@ -19,6 +19,7 @@ static class Program
     static int Main(string[] args)
     {
         Directory.CreateDirectory(DataDir);
+        Lang.Use(Config.Now.lang);
         string mode = args.FirstOrDefault() ?? (Same(Environment.ProcessPath, InstalledExe) ? "--run" : "--setup");
 
         ApplicationConfiguration.Initialize();

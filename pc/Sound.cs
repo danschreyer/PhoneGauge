@@ -135,7 +135,15 @@ sealed class SoundDesk : IDisposable
     sealed class State { /* Mikrofone, die lauter als 100 % oder am Handy sind, in Prozent */ public Dictionary<string, int> gain { get; set; } = []; public bool? self { get; set; } public bool named { get; set; } /* das letzte Mikrofon am PC, falls das A5 weg ist */ public string pc { get; set; } = ""; public bool board { get; set; } public string mic { get; set; } = ""; public string output { get; set; } = ""; public int vol { get; set; } = 80; }
     readonly string _file = Path.Combine(Program.DataDir, "soundboard.json");
     readonly State _s; readonly object _gate = new();
-    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PC-Anzeige Geräusche");
+    /// <summary>Ein Ordner, den es schon gibt, bleibt auch nach einem Wechsel der Sprache der richtige.</summary>
+    public static string Folder
+    {
+        get
+        {
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), de = Path.Combine(docs, "PC-Anzeige Geräusche"), en = Path.Combine(docs, "PC Display Sounds");
+            return Directory.Exists(de) ? de : Directory.Exists(en) ? en : Lang.Code == "de" ? de : en;
+        }
+    }
 
     public SoundDesk(PhoneMic phone)
     {
@@ -151,7 +159,7 @@ sealed class SoundDesk : IDisposable
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Names = new();
     static string Full(MMDevice d) => Names.GetOrAdd(d.ID, _ => d.FriendlyName);
     static bool Cable(MMDevice d) => Full(d).Contains("VB-Audio", StringComparison.OrdinalIgnoreCase);
-    static string Name(MMDevice d) { if (Cable(d)) return "Mikrofon mit Soundboard"; string n = Full(d); int i = n.LastIndexOf(" (", StringComparison.Ordinal); return i > 3 ? n[..i] + ", " + n[(i + 2)..].TrimEnd(')') : n; }
+    static string Name(MMDevice d) { if (Cable(d)) return T("Mikrofon mit Soundboard"); string n = Full(d); int i = n.LastIndexOf(" (", StringComparison.Ordinal); return i > 3 ? n[..i] + ", " + n[(i + 2)..].TrimEnd(')') : n; }
     static List<MMDevice> All(MMDeviceEnumerator en, DataFlow f) => [.. en.EnumerateAudioEndPoints(f, DeviceState.Active)];
     static string? Default(MMDeviceEnumerator en, DataFlow f) { if (!en.HasDefaultAudioEndpoint(f, Role.Multimedia)) return null; using var d = en.GetDefaultAudioEndpoint(f, Role.Multimedia); return d.ID; }
     static void SetDefault(string id) { var c = (IPolicyConfig)new PolicyConfigClient(); try { for (int role = 0; role < 3; role++) Marshal.ThrowExceptionForHR(c.SetDefaultEndpoint(id, role)); } finally { Marshal.ReleaseComObject(c); } }
@@ -166,7 +174,7 @@ sealed class SoundDesk : IDisposable
             {
                 bool cable = mics.Any(Cable), phone = UsePhone; string? src = phone ? null : cable && (Route || m == mics.First(Cable).ID) ? Source(en, mics)?.ID : m;
                 var list = mics.Where(d => !Cable(d)).Select(d => new Dev(AppInfo.KeyOf(d.ID), Name(d), d.ID == src, Percent(d))).ToList();
-                if (_phone.Connected()) list.Add(new Dev(PhoneMic.Key, "Galaxy A5", phone, _s.gain.GetValueOrDefault(PhoneMic.Id, 100)));
+                if (_phone.Connected()) list.Add(new Dev(PhoneMic.Key, T("Mikrofon vom Handy"), phone, _s.gain.GetValueOrDefault(PhoneMic.Id, 100)));
                 return new DevReply(outs.Where(d => !Cable(d)).Select(d => new Dev(AppInfo.KeyOf(d.ID), Name(d), d.ID == o, 0)).ToArray(),
                     list.ToArray(), cable, _s.board, _s.vol, cable ? 200 : 100);
             }
@@ -184,8 +192,8 @@ sealed class SoundDesk : IDisposable
             try
             {
                 var l = all.Where(d => !Cable(d)).OrderBy(d => d.ID, StringComparer.Ordinal).ToList();
-                if (l.Count < 2) return "Es gibt nur ein Ausgabegerät.";
-                var next = l[(l.FindIndex(d => d.ID == now) + 1) % l.Count]; SetDefault(next.ID); _s.output = next.ID; Save(); return "Ton kommt jetzt aus: " + Name(next);
+                if (l.Count < 2) return T("Es gibt nur ein Ausgabegerät.");
+                var next = l[(l.FindIndex(d => d.ID == now) + 1) % l.Count]; SetDefault(next.ID); _s.output = next.ID; Save(); return T("Ton kommt jetzt aus: ") + Name(next);
             }
             finally { foreach (var d in all) d.Dispose(); }
         }
@@ -201,7 +209,7 @@ sealed class SoundDesk : IDisposable
             lock (_gate)
             {
                 using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool cable = l.Any(Cable); foreach (var d in l) d.Dispose();
-                if (!cable) return "Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.";
+                if (!cable) return T("Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.");
                 if (_s.mic != PhoneMic.Id) _s.pc = _s.mic != "" ? _s.mic : Default(en, DataFlow.Capture) ?? ""; _s.mic = PhoneMic.Id; Save(); Restart();
             }
         else Pick(DataFlow.Capture, key, d => { bool was = _s.mic == PhoneMic.Id; _s.mic = d.ID; Save(); if (Route || was) Restart(); if (!Route) SetDefault(d.ID); });
@@ -259,8 +267,8 @@ sealed class SoundDesk : IDisposable
             if (kind > 0)
             {
                 using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool cable = l.Any(Cable); if (_s.mic == "" && Source(en, l) is { } m) { _s.mic = m.ID; Save(); } foreach (var d in l) d.Dispose();
-                if (!cable) return "Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.";
-                if (!_float) return "Dieses Mikrofon liefert ein Format, das der Verzerrer nicht kann.";
+                if (!cable) return T("Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.");
+                if (!_float) return T("Dieses Mikrofon liefert ein Format, das der Verzerrer nicht kann.");
             }
             if (_kind != kind) Log.Write("Stimme: " + Voice.Names[kind]);
             _kind = kind; _voice = kind > 0 ? new Voice(kind, _rate) : null; _nextTry = 0;
@@ -281,24 +289,24 @@ sealed class SoundDesk : IDisposable
             // Hört gerade niemand zu, ruht die Durchleitung vielleicht. Für die Probe muss sie laufen.
             _listenUntil = Environment.TickCount64 + 14_000; _nextTry = 0; await Task.Run(Watch);
             for (int i = 0; i < 30 && !Running; i++) await Task.Delay(100);
-            if (!Running) return _why == "kein Treiber" ? "Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen." : "Das Mikrofon läuft gerade nicht.";
+            if (!Running) return _why == "kein Treiber" ? T("Dafür braucht der PC den Treiber VB-CABLE. Du findest ihn beim Soundboard unter den Einstellungen.") : T("Das Mikrofon läuft gerade nicht.");
             using var en = new MMDeviceEnumerator(); string? from; lock (_gate) from = _cmic?.ID;
-            if (from == null) return "Der Treiber VB-CABLE ist gerade nicht da.";
+            if (from == null) return T("Der Treiber VB-CABLE ist gerade nicht da.");
             await Task.Delay(400);
             using var cap = new WasapiCapture(en.GetDevice(from), true, 50); var got = new MemoryStream(); long need = cap.WaveFormat.AverageBytesPerSecond * 4L; var full = new TaskCompletionSource();
             cap.DataAvailable += (_, e) => { lock (got) { if (got.Length < need) got.Write(e.Buffer, 0, e.BytesRecorded); if (got.Length >= need) full.TrySetResult(); } };
-            say("Sprich jetzt vier Sekunden lang …"); cap.StartRecording(); await Task.WhenAny(full.Task, Task.Delay(6500)); cap.StopRecording();
+            say(T("Sprich jetzt vier Sekunden lang …")); cap.StartRecording(); await Task.WhenAny(full.Task, Task.Delay(6500)); cap.StopRecording();
             byte[] bytes; lock (got) bytes = got.ToArray();
             float top = 0; if (cap.WaveFormat.BitsPerSample == 32) foreach (float v in MemoryMarshal.Cast<byte, float>(bytes.AsSpan(0, bytes.Length & ~3))) top = Math.Max(top, Math.Abs(v)); else top = bytes.Length > 0 ? 1 : 0;
             Log.Write($"Probe am Ausgang vom Treiber: {bytes.Length / (double)Math.Max(1, cap.WaveFormat.AverageBytesPerSecond):0.0} s, lautester Pegel {top * 100:0} %, {Voice.Names[_kind]}");
-            if (top < .004f) return "Ich habe nichts gehört. Ist dein Mikrofon stumm?";
-            say("So hören dich die anderen."); _quiet = true;
+            if (top < .004f) return T("Ich habe nichts gehört. Ist dein Mikrofon stumm?");
+            say(T("So hören dich die anderen.")); _quiet = true;
             using var o = new WasapiOut(en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia), AudioClientShareMode.Shared, true, 80);
             var end = new TaskCompletionSource(); o.PlaybackStopped += (_, _) => end.TrySetResult();
             o.Init(new RawSourceWaveStream(new MemoryStream(bytes), cap.WaveFormat)); o.Play();
             await Task.WhenAny(end.Task, Task.Delay(6000)); return null;
         }
-        catch (Exception e) { Log.Write("Probehören: " + e.Message); return "Das Probehören hat nicht geklappt."; }
+        catch (Exception e) { Log.Write("Probehören: " + e.Message); return T("Das Probehören hat nicht geklappt."); }
         finally { _quiet = false; _probing.Release(); }
     }
 
@@ -369,11 +377,11 @@ sealed class SoundDesk : IDisposable
     /// Der Treiber heißt unter Windows „CABLE Output“. Darunter findet niemand sein Mikrofon, deshalb bekommt er einmal einen verständlichen Namen,
     /// genau wie über „Umbenennen“ in den Toneinstellungen. Wer ihn danach selbst umbenennt, behält seinen Namen.
     /// </summary>
-    public const string MicName = "PC-Anzeige Mikrofon";
+    static readonly string[] MicNames = ["PC-Anzeige Mikrofon", "PC Display Microphone"];
     void Rename(MMDevice d)
     {
         if (_s.named) return;
-        _s.named = true; Save(); SetName(d, "CABLE Output", MicName);
+        _s.named = true; Save(); SetName(d, "CABLE Output", MicNames[Lang.Code == "de" ? 0 : 1]);
     }
     static void SetName(MMDevice d, string from, string to)
     {
@@ -393,7 +401,7 @@ sealed class SoundDesk : IDisposable
     public static void OldName()
     {
         using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture);
-        try { if (l.FirstOrDefault(Cable) is { } d) SetName(d, MicName, "CABLE Output"); } finally { foreach (var d in l) d.Dispose(); }
+        try { if (l.FirstOrDefault(Cable) is { } d) foreach (var n in MicNames) SetName(d, n, "CABLE Output"); } finally { foreach (var d in l) d.Dispose(); }
     }
 
     /// <summary>Etwa jede Sekunde aufrufen: hält die Durchleitung am Laufen und die Standardgeräte richtig.</summary>
@@ -464,7 +472,7 @@ sealed class SoundDesk : IDisposable
         if (cap != null) cap.StartRecording();
         else { byte[] raw = []; _phoneOn = true; _phone.Start((f, n) => { if (raw.Length < n * 4) raw = new byte[n * 4]; Buffer.BlockCopy(f, 0, raw, 0, n * 4); Through(raw, n * 4); }); }
         _through.Play();
-        Log.Write($"Soundboard: Mikrofon wird durchgeleitet, {(phone ? "Galaxy A5, " : "")}{format}");
+        Log.Write($"Soundboard: Mikrofon wird durchgeleitet, {(phone ? "Handy, " : "")}{format}");
     }
 
     void Stop()
@@ -498,7 +506,7 @@ sealed class SoundDesk : IDisposable
     public string? Play(string key)
     {
         string? f = Files().FirstOrDefault(x => AppInfo.KeyOf(Path.GetFileName(x)) == key);
-        if (f == null) return "Die Datei gibt es nicht mehr.";
+        if (f == null) return T("Die Datei gibt es nicht mehr.");
         try
         {
             using var en = new MMDeviceEnumerator(); var ids = new List<string>();
@@ -508,7 +516,7 @@ sealed class SoundDesk : IDisposable
             foreach (string id in ids) Start(f, new MMDeviceEnumerator().GetDevice(id));
             return null;
         }
-        catch (Exception e) { Log.Write("Geräusch " + Path.GetFileName(f) + ": " + e.Message); return "Das Geräusch lässt sich nicht abspielen."; }
+        catch (Exception e) { Log.Write("Geräusch " + Path.GetFileName(f) + ": " + e.Message); return T("Das Geräusch lässt sich nicht abspielen."); }
     }
 
     void Start(string file, MMDevice d)
@@ -522,20 +530,22 @@ sealed class SoundDesk : IDisposable
 
     /* Treiber VB-CABLE: direkt vom Hersteller, Donationware, https://vb-audio.com/Cable/ */
     const string CableUrl = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
+    /// <summary>Gibt es den Treiber schon?</summary>
+    public static bool HasCable() { try { using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool has = l.Any(Cable); foreach (var d in l) d.Dispose(); return has; } catch (Exception e) { Log.Write("VB-CABLE: " + e.Message); return false; } }
     public async Task<string> InstallCable()
     {
-        lock (_gate) { using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool has = l.Any(Cable); foreach (var d in l) d.Dispose(); if (has) return "Der Treiber ist schon da."; if (Default(en, DataFlow.Render) is { } o) { _s.output = o; Save(); } if (_s.mic == "" && Default(en, DataFlow.Capture) is { } m) { _s.mic = m; Save(); } }
+        lock (_gate) { using var en = new MMDeviceEnumerator(); var l = All(en, DataFlow.Capture); bool has = l.Any(Cable); foreach (var d in l) d.Dispose(); if (has) return T("Der Treiber ist schon da."); if (Default(en, DataFlow.Render) is { } o) { _s.output = o; Save(); } if (_s.mic == "" && Default(en, DataFlow.Capture) is { } m) { _s.mic = m; Save(); } }
         try
         {
             // Unter „Programme“ darf niemand ohne Administratorrechte die Dateien vor dem Start austauschen.
             string dir = Path.Combine(Program.InstallDir, "vbcable"); if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir);
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) }) { using var zip = new ZipArchive(new MemoryStream(await http.GetByteArrayAsync(CableUrl))); zip.ExtractToDirectory(dir); }
             string exe = Directory.GetFiles(dir, "VBCABLE_Setup_x64.exe", SearchOption.AllDirectories).First();
-            if (!Signature.Valid(exe)) { Log.Write("VB-CABLE: Signatur ungültig"); return "Die Datei vom Hersteller ist nicht gültig unterschrieben. Ich starte sie lieber nicht."; }
+            if (!Signature.Valid(exe)) { Log.Write("VB-CABLE: Signatur ungültig"); return T("Die Datei vom Hersteller ist nicht gültig unterschrieben. Ich starte sie lieber nicht."); }
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! })?.Dispose();
-            return "Klick am PC auf „Install Driver“ und starte ihn danach neu.";
+            return T("Klick am PC auf „Install Driver“ und starte ihn danach neu.");
         }
-        catch (Exception e) { Log.Write("VB-CABLE: " + e); return "Der Treiber ließ sich nicht laden."; }
+        catch (Exception e) { Log.Write("VB-CABLE: " + e); return T("Der Treiber ließ sich nicht laden."); }
     }
 
     /// <summary>Ohne dieses Programm ist das Mikrofon vom Treiber stumm, deshalb gilt danach wieder das echte.</summary>

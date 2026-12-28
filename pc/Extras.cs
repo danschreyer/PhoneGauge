@@ -77,7 +77,7 @@ sealed class Extras
     /// <summary>Beendet alle Prozesse eines Programms und liefert einen Satz fürs Handy.</summary>
     public static string End(string key, bool force)
     {
-        if (AppInfo.Find(key) is not { } a) return "Das Programm läuft nicht mehr.";
+        if (AppInfo.Find(key) is not { } a) return T("Das Programm läuft nicht mehr.");
         int hit = 0; bool blocked = false;
         foreach (var p in Process.GetProcessesByName(a.process))
             using (p)
@@ -88,7 +88,7 @@ sealed class Extras
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { Log.Write($"Beenden {a.process}: {e.Message}"); }
         Log.Write($"Vom Handy beendet: {a.process}, {hit} Prozesse, sofort: {force}");
-        return hit > 0 ? a.title + (force ? " ist beendet." : " wird geschlossen.") : blocked ? a.title + " gehört zu Windows oder zur Anzeige und bleibt an." : force ? a.title + " läuft nicht mehr." : a.title + " hat kein Fenster zum Schließen.";
+        return hit > 0 ? a.title + (force ? T(" ist beendet.") : T(" wird geschlossen.")) : blocked ? a.title + T(" gehört zu Windows oder zur Anzeige und bleibt an.") : force ? a.title + T(" läuft nicht mehr.") : a.title + T(" hat kein Fenster zum Schließen.");
     }
 
     [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize, dwTime; }

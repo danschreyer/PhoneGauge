@@ -34,7 +34,7 @@ static class Deck
     static (string id, string name)? Find(string key) { lock (Gate) { if (_apps == null || !_apps.ContainsKey(key)) _apps = Load(); return _apps.TryGetValue(key, out var a) ? a : null; } }
 
     // Über den Explorer gestartet läuft das Programm ohne Administratorrechte.
-    public static string? Run(string key) { if (Find(key) is not { } a) return "Das Programm ist nicht mehr installiert."; Process.Start("explorer.exe", "shell:AppsFolder\\" + a.id)?.Dispose(); return null; }
+    public static string? Run(string key) { if (Find(key) is not { } a) return T("Das Programm ist nicht mehr installiert."); Process.Start("explorer.exe", "shell:AppsFolder\\" + a.id)?.Dispose(); return null; }
 
     public static string Icon(string key)
     {

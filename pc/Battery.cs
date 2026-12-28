@@ -19,13 +19,13 @@ static class Battery
                 if (CM_Locate_DevNodeW(out uint node, id, 0) != 0 || Get(node, Level) is not { Length: >= 1 } b || b[0] > 100) continue;
                 // Windows merkt sich den letzten Stand auch von Geräten, die gerade aus sind.
                 if (Get(node, Connected) is { Length: >= 1 } c && c[0] == 0) continue;
-                string name = Clean(Text(Get(node, Friendly)) ?? Text(Get(node, Name)) ?? "Bluetooth-Gerät"); l[name] = new Accu(AppInfo.KeyOf(name), name, b[0]);
+                string name = Clean(Text(Get(node, Friendly)) ?? Text(Get(node, Name)) ?? T("Bluetooth-Gerät")); l[name] = new Accu(AppInfo.KeyOf(name), name, b[0]);
             }
         return [.. l.Values.OrderBy(x => x.n)];
     }
 
     /// <summary>Kopfhörer tauchen als „Name Hands-Free AG“ auf.</summary>
-    public static string Clean(string s) { s = Regex.Replace(s, @"\s*(\(?Hands[- ]?Free.*|Avrcp.*|Freisprech.*|Stereo)$", "", RegexOptions.IgnoreCase).Trim(); return s == "" ? "Bluetooth-Gerät" : s.Length > 40 ? s[..40] : s; }
+    public static string Clean(string s) { s = Regex.Replace(s, @"\s*(\(?Hands[- ]?Free.*|Avrcp.*|Freisprech.*|Stereo)$", "", RegexOptions.IgnoreCase).Trim(); return s == "" ? T("Bluetooth-Gerät") : s.Length > 40 ? s[..40] : s; }
 
     static string[] Ids(string bus)
     {

@@ -18,7 +18,7 @@ sealed class Lyrics(HttpMessageHandler? handler = null)
     static HttpClient Client(HttpMessageHandler? h)
     {
         var c = h == null ? new HttpClient() : new HttpClient(h); c.Timeout = TimeSpan.FromSeconds(12); c.BaseAddress = new Uri("https://lrclib.net/");
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("PC-Anzeige/2"); return c;
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("PC-Anzeige/3"); return c;
     }
 
     public async Task<LyricsReply> Get(string title, string artist, string album, double? dur)

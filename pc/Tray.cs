@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -7,9 +6,8 @@ namespace A5Monitor;
 
 sealed class TrayContext : ApplicationContext
 {
-    static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-AT");
     readonly NotifyIcon _icon;
-    readonly ToolStripMenuItem _status = new("Startet …") { Enabled = false }, _pause = new("Anzeige pausieren") { CheckOnClick = true };
+    readonly ToolStripMenuItem _status = new(T("Startet …")) { Enabled = false }, _pause = new() { CheckOnClick = true };
     readonly SynchronizationContext _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     readonly MediaControl _media = new();
     readonly FpsMeter _fps = new();
@@ -34,19 +32,10 @@ sealed class TrayContext : ApplicationContext
         _phoneMic.Connected = () => _server.HasClient; _phoneMic.Ask = on => _server.Reply('U', on ? "1" : "0"); _server.OnAudio = _phoneMic.Feed;
         _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
-        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = _toasts.NewPhone;
-        var menu = new ContextMenuStrip();
+        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); };
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); };
-        var mics = new ToolStripMenuItem("Mikrofon"); mics.DropDownItems.Add("…");
-        // Die Liste entsteht erst beim Aufklappen, dann stimmt sie immer.
-        mics.DropDownOpening += (_, _) => FillMics(mics);
-        menu.Items.AddRange([_status, new ToolStripSeparator(), _pause, mics,
-            new ToolStripMenuItem("Lampen verbinden …", null, (_, _) => Lamps()),
-            new ToolStripMenuItem("Messwerte als Datei speichern", null, (_, _) => _wantReport = true),
-            new ToolStripMenuItem("Protokoll öffnen", null, (_, _) => Process.Start("explorer.exe", Log.File)),
-            new ToolStripMenuItem("Entfernen …", null, (_, _) => { Process.Start(Environment.ProcessPath!, "--uninstall"); }),
-            new ToolStripMenuItem("Beenden", null, (_, _) => Quit())]);
-        _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = "PC-Anzeige", ContextMenuStrip = menu, Visible = true };
+        _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = T("PC-Anzeige"), ContextMenuStrip = new ContextMenuStrip(), Visible = true };
+        Menu();
         SystemEvents.PowerModeChanged += OnPower;
         SystemEvents.SessionEnding += OnEnding;
         Log.Write("Gestartet, Version " + Version);
@@ -54,6 +43,33 @@ sealed class TrayContext : ApplicationContext
         _fps.Start(Path.Combine(Program.InstallDir, "PresentMon.exe"));
         new Thread(MeasureLoop) { IsBackground = true, Name = "werte" }.Start();
         new Thread(PhoneLoop) { IsBackground = true, Name = "handy" }.Start();
+    }
+
+    /// <summary>Baut das Menü auf, nach einem Wechsel der Sprache noch einmal.</summary>
+    void Menu()
+    {
+        var items = _icon.ContextMenuStrip!.Items; items.Clear(); _pause.Text = T("Anzeige pausieren");
+        var mics = new ToolStripMenuItem(T("Mikrofon")); mics.DropDownItems.Add("…");
+        // Die Liste entsteht erst beim Aufklappen, dann stimmt sie immer.
+        mics.DropDownOpening += (_, _) => FillMics(mics);
+        var langs = new ToolStripMenuItem(Code == "en" ? "Language" : T("Sprache") + " (Language)");
+        foreach (var (code, name) in Lang.All) langs.DropDownItems.Add(new ToolStripMenuItem(name, null, (_, _) => Speak(code)) { Checked = code == Code });
+        items.AddRange([_status, new ToolStripSeparator(), _pause, mics, langs,
+            new ToolStripMenuItem(T("Lampen verbinden …"), null, (_, _) => Lamps()),
+            new ToolStripMenuItem(T("Einrichtung öffnen …"), null, (_, _) => Process.Start(Environment.ProcessPath!, "--setup")),
+            new ToolStripSeparator(),
+            new ToolStripMenuItem(T("Messwerte als Datei speichern"), null, (_, _) => _wantReport = true),
+            new ToolStripMenuItem(T("Protokoll öffnen"), null, (_, _) => Process.Start("explorer.exe", Log.File)),
+            new ToolStripMenuItem(T("Entfernen …"), null, (_, _) => { Process.Start(Environment.ProcessPath!, "--uninstall"); }),
+            new ToolStripMenuItem(T("Beenden"), null, (_, _) => Quit())]);
+    }
+
+    /// <summary>Andere Sprache, am PC und am Handy.</summary>
+    void Speak(string code)
+    {
+        if (code == Code) return;
+        Config.Now.lang = code; Config.Now.Save(); Lang.Use(code); AppInfo.Forget();
+        _ui.Post(_ => Menu(), null); _server.Reply('Z', Config.Now.Hello());
     }
 
     /// <summary>Das Fenster läuft in einem eigenen Faden, damit es nie auf die Anzeige wartet und umgekehrt.</summary>
@@ -71,11 +87,11 @@ sealed class TrayContext : ApplicationContext
         foreach (var d in all)
             menu.DropDownItems.Add(new ToolStripMenuItem(d.n, null, (_, _) => Task.Run(() =>
             {
-                try { if (_desk.UseMic(d.k) is { } no) _icon.ShowBalloonTip(5000, "PC-Anzeige", no, ToolTipIcon.Info); SendDevices(); }
+                try { if (_desk.UseMic(d.k) is { } no) _icon.ShowBalloonTip(5000, T("PC-Anzeige"), no, ToolTipIcon.Info); SendDevices(); }
                 catch (Exception e) { Log.Write("Mikrofon wählen: " + e.Message); }
             })) { Checked = d.on });
-        if (all.Length == 0) menu.DropDownItems.Add(new ToolStripMenuItem("Keins gefunden") { Enabled = false });
-        if (!all.Any(d => d.k == PhoneMic.Key)) menu.DropDownItems.Add(new ToolStripMenuItem("Galaxy A5 (nicht verbunden)") { Enabled = false });
+        if (all.Length == 0) menu.DropDownItems.Add(new ToolStripMenuItem(T("Keins gefunden")) { Enabled = false });
+        if (!all.Any(d => d.k == PhoneMic.Key)) menu.DropDownItems.Add(new ToolStripMenuItem(T("Handy (nicht verbunden)")) { Enabled = false });
     }
 
     long _granted;
@@ -86,7 +102,7 @@ sealed class TrayContext : ApplicationContext
         _granted = Environment.TickCount64;
         if (_phone.Serial == null && _phone.Find() != PhoneState.Ready) return;
         var (code, text) = _phone.Shell(Phone.AllowMic); Log.Write($"Handy: Mikrofon erlauben -> {code} {text}");
-        if (code != 0) Say("Das Handy lässt sein Mikrofon nicht freigeben."); else if (_desk.PhoneRunning) _phoneMic.Ask(true);
+        if (code != 0) Say(T("Das Handy lässt sein Mikrofon nicht freigeben.")); else if (_desk.PhoneRunning) _phoneMic.Ask(true);
     }
 
     static string LoadToken()
@@ -120,7 +136,7 @@ sealed class TrayContext : ApplicationContext
             case "apps": _server.Reply('A', "[]"); break;
             case "sounds": _server.Reply('G', "[]"); break;
         }
-        Say("Das hat nicht geklappt.");
+        Say(T("Das hat nicht geklappt."));
     }
 
     static string Backup => Path.Combine(Program.DataDir, "handy-einstellungen.json");
@@ -133,12 +149,12 @@ sealed class TrayContext : ApplicationContext
             case "hist": _server.Reply('H', _diary.Json(DateTime.Now)); return true;
             case "kill" or "close": Say(Extras.End(c[1], c[0] == "kill")); return true;
             case "backup":
-                try { using var j = JsonDocument.Parse(Convert.FromBase64String(c[1])); File.WriteAllText(Backup, JsonSerializer.Serialize(j.RootElement)); Say("Einstellungen sind am PC gesichert."); }
-                catch (Exception e) when (e is FormatException or JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say("Das Sichern hat nicht geklappt."); }
+                try { using var j = JsonDocument.Parse(Convert.FromBase64String(c[1])); File.WriteAllText(Backup, JsonSerializer.Serialize(j.RootElement)); Say(T("Einstellungen sind am PC gesichert.")); }
+                catch (Exception e) when (e is FormatException or JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say(T("Das Sichern hat nicht geklappt.")); }
                 return true;
             case "restore":
-                try { if (File.Exists(Backup)) { using var j = JsonDocument.Parse(File.ReadAllText(Backup)); _server.Reply('R', JsonSerializer.Serialize(j.RootElement)); } else Say("Am PC liegt noch keine Sicherung."); }
-                catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say("Die Sicherung ist nicht lesbar."); }
+                try { if (File.Exists(Backup)) { using var j = JsonDocument.Parse(File.ReadAllText(Backup)); _server.Reply('R', JsonSerializer.Serialize(j.RootElement)); } else Say(T("Am PC liegt noch keine Sicherung.")); }
+                catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { Log.Write("Sicherung: " + e.Message); Say(T("Die Sicherung ist nicht lesbar.")); }
                 return true;
         }
         return false;
@@ -152,6 +168,7 @@ sealed class TrayContext : ApplicationContext
         {
             case "viz": _live.Want(n); return true;
             case "autopause": _media.PauseForVideos = n == 1; return true;
+            case "lang": Speak(a); return true;
             case "devices": SendDevices(); return true;
             case "outdev": _desk.UseOutput(a); SendDevices(); return true;
             case "outnext": Say(_desk.NextOutput()); SendDevices(); return true;
@@ -168,18 +185,18 @@ sealed class TrayContext : ApplicationContext
             case "sound": if (_desk.Play(a) is { } bad) Say(bad); return true;
             case "soundstop": _desk.Silence(); return true;
             case "soundfolder": SoundDesk.OpenFolder(); return true;
-            case "cable": Say("Der Treiber wird geladen …"); Say(await _desk.InstallCable()); return true;
+            case "cable": Say(T("Der Treiber wird geladen …")); Say(await _desk.InstallCable()); return true;
             case "notify": _toasts.Want(n == 1); return true;
             case "toasts": await _toasts.SendAll(); return true;
             case "toastclose": await _toasts.Remove(uint.TryParse(a, out uint id) ? id : 0); await _toasts.SendAll(); return true;
-            case "lampsetup": Lamps(); Say("Am PC ist jetzt ein Fenster dafür offen."); return true;
+            case "lampsetup": Lamps(); Say(T("Am PC ist jetzt ein Fenster dafür offen.")); return true;
             case "lamps": _server.Reply('K', JsonSerializer.Serialize(await _home.List())); return true;
             case "lamp" or "lampdim" or "lampct" or "lampcol" or "lampsoff": if (await _home.Do(c) is { } dark) Say(dark); return true;
             case "lyrics": if (_lastMedia is { } m) _server.Reply('Y', JsonSerializer.Serialize(await _lyrics.Get(m.title, m.artist, m.album, m.dur))); return true;
             case "apps": _server.Reply('A', JsonSerializer.Serialize(Deck.Apps())); return true;
             case "appicon": if (Deck.Icon(a) is { Length: > 0 } png) _server.Reply('P', a + " " + png); return true;
             case "run": if (Deck.Run(a) is { } gone) Say(gone); return true;
-            case "keys": if (!Deck.Press(a)) Say("Dieses Tastenkürzel kenne ich nicht."); return true;
+            case "keys": if (!Deck.Press(a)) Say(T("Dieses Tastenkürzel kenne ich nicht.")); return true;
         }
         return false;
     }
@@ -226,7 +243,7 @@ sealed class TrayContext : ApplicationContext
                     _lastMedia = media;
                     var t = DateTime.Now;
                     var (hz, shown) = Cost.Of("Bilder", () => (FpsMeter.MonitorHz(), _fps.ReadShown()));
-                    string json = new Snapshot(t.ToString("HH:mm"), t.ToString("ddd, d. MMM", De), now / 1000, hz, shown, fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
+                    string json = new Snapshot(t.ToString("HH:mm"), Lang.Date(t), now / 1000, hz, shown, fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();
                     _server.Send(json, _media.Art, _media.ArtVersion, AppInfo.Icons());
                     if (_wantReport) { _wantReport = false; SaveReport(Report()); }
                     // Jede Minute ablegen, damit sich fehlende Werte ohne Nachfragen klären lassen.
@@ -243,7 +260,7 @@ sealed class TrayContext : ApplicationContext
 
     static void SaveReport(string text)
     {
-        string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PC-Anzeige Messwerte.txt");
+        string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), T("PC-Anzeige Messwerte") + ".txt");
         File.WriteAllText(f, text);
         Process.Start("explorer.exe", $"/select,\"{f}\"")?.Dispose();
     }
@@ -255,8 +272,8 @@ sealed class TrayContext : ApplicationContext
         while (!_quit)
         {
             string text;
-            if (_asleep || _paused) text = _paused ? "Pausiert" : "PC schläft";
-            else if (_server.HasClient) { text = "Handy verbunden"; lostSince = 0; }
+            if (_asleep || _paused) text = _paused ? T("Pausiert") : T("PC schläft");
+            else if (_server.HasClient) { text = T("Handy verbunden"); lostSince = 0; }
             else
             {
                 var state = _phone.Find();
@@ -265,15 +282,19 @@ sealed class TrayContext : ApplicationContext
                 {
                     // Nach einem Weckversuch braucht die App ein paar Sekunden, bis sie sich meldet.
                     if (Environment.TickCount64 - lostSince > 8000) { lostSince = Environment.TickCount64; _phone.Wake(_token); }
-                    text = "Handy wird geweckt";
+                    text = T("Handy wird geweckt");
                 }
             }
-            if (text != last) { last = text; Log.Write(text); _ui.Post(_ => { _status.Text = text; _icon.Text = "PC-Anzeige: " + text; }, null); }
+            if (text != last) { last = text; Log.Write(text); _ui.Post(_ => { _status.Text = text; _icon.Text = T("PC-Anzeige") + ": " + text; }, null); }
             Thread.Sleep(2000);
         }
     }
 
-    void ScreenOff() { _server.DropAll(); _phone.Sleep(); }
+    /// <summary>
+    /// Trennt nur die Verbindung. Das Handy spielt dann seinen Abschied ab und macht danach von selbst dunkel.
+    /// Erst wenn der sicher vorbei ist, schaltet der PC den Bildschirm ganz aus, falls er noch wach ist.
+    /// </summary>
+    void ScreenOff() { _server.DropAll(); _ = Task.Delay(8000).ContinueWith(_ => { if (_paused && !_quit) _phone.Sleep(); }); }
 
     void OnPower(object _, PowerModeChangedEventArgs e)
     {
@@ -283,8 +304,8 @@ sealed class TrayContext : ApplicationContext
 
     void OnEnding(object _, SessionEndingEventArgs e)
     {
-        // Windows wartet hier ein paar Sekunden. Das reicht für die Verabschiedung am Handy.
-        if (_server.HasClient) { _server.Reply('B', "{}"); Thread.Sleep(2300); }
+        // Den Abschied spielt das Handy allein ab, hier muss nur noch die Nachricht hinaus.
+        if (_server.HasClient) { _server.Reply('B', "{}"); Thread.Sleep(200); }
         _asleep = true; ScreenOff(); Quit();
     }
 

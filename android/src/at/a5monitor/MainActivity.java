@@ -15,6 +15,7 @@ import android.hardware.SensorManager;
 import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -23,6 +24,9 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -36,7 +40,11 @@ public class MainActivity extends Activity implements Link.Listener {
             | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
 
     private WebView web;
-    private boolean pageReady, isOnline, ringing;
+    private boolean pageReady, isOnline, awake, ringing, relink;
+    private String lang = "de", hello;
+    private final Handler later = new Handler();
+    /** Spätestens dann darf der Bildschirm ohne PC ausgehen, auch wenn die Seite sich nicht meldet. */
+    private final Runnable dim = new Runnable() { @Override public void run() { dim(); } };
     private TextToSpeech voice;
     private float room = -1, shownLight = -1;
     private volatile Link link;
@@ -70,12 +78,40 @@ public class MainActivity extends Activity implements Link.Listener {
             @Override public void onPageFinished(WebView v, String url) {
                 pageReady = true;
                 if (phone != null) js(phone);
+                if (hello != null) js(hello);
+                if (relink) { relink = false; if (link != null) { stopLink(); startLink(); } }
                 if (ringing) js("onAlarm()");
             }
         });
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        lang = getPreferences(MODE_PRIVATE).getString("lang", Locale.getDefault().getLanguage().equals("de") ? "de" : "en");
+        open();
         ring(getIntent());
+    }
+
+    private void open() { pageReady = false; web.loadUrl("file:///android_asset/" + (lang.equals("de") ? "index.html" : "index." + lang + ".html")); }
+
+    /** Der PC schickt beim Verbinden Sprache und Namen aus der Einrichtung. */
+    private void welcome(String json) {
+        try {
+            String l = new JSONObject(json).optString("lang", lang);
+            hello = "onLine('Z'," + json + ")";
+            if (!l.equals(lang) && (l.equals("de") || l.equals("en"))) {
+                lang = l;
+                getPreferences(MODE_PRIVATE).edit().putString("lang", l).apply();
+                // Bilder und Symbole schickt der PC nur einmal je Verbindung, die neue Seite braucht sie noch einmal.
+                relink = true;
+                open();
+            } else js(hello);
+        } catch (JSONException ignored) { }
+    }
+
+    private void dim() {
+        later.removeCallbacks(dim);
+        if (isOnline) return;
+        awake = false;
+        applyLight();
+        if (!ringing) getWindow().clearFlags(ONLINE);
     }
 
     /** Der Wecker hat die App geöffnet: Bildschirm an, auch wenn der PC aus ist. */
@@ -173,7 +209,7 @@ public class MainActivity extends Activity implements Link.Listener {
 
     private void applyLight() {
         WindowManager.LayoutParams p = getWindow().getAttributes();
-        p.screenBrightness = ringing ? 1f : isOnline ? brightness() : 0f;
+        p.screenBrightness = ringing ? 1f : awake ? brightness() : 0f;
         shownLight = roomLight();
         getWindow().setAttributes(p);
     }
@@ -188,7 +224,7 @@ public class MainActivity extends Activity implements Link.Listener {
         if (voice != null) voice.shutdown();
         voice = new TextToSpeech(this, new TextToSpeech.OnInitListener() { @Override public void onInit(int state) {
             if (voice == null) return;
-            if (state != TextToSpeech.SUCCESS || voice.setLanguage(Locale.GERMAN) < TextToSpeech.LANG_AVAILABLE) { js("onNoVoice()"); endVoice(); return; }
+            if (state != TextToSpeech.SUCCESS || voice.setLanguage(lang.equals("de") ? Locale.GERMAN : Locale.ENGLISH) < TextToSpeech.LANG_AVAILABLE) { js("onNoVoice()"); endVoice(); return; }
             voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { }
                 @Override public void onDone(String id) { runOnUiThread(new Runnable() { @Override public void run() { endVoice(); } }); }
@@ -209,10 +245,12 @@ public class MainActivity extends Activity implements Link.Listener {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (from != link) return;
             isOnline = online;
-            if (!online) mic(false);
-            applyLight();
-            // Ohne PC darf der Bildschirm nach der eingestellten Zeit von selbst ausgehen.
-            if (online) getWindow().addFlags(ONLINE); else { if (!ringing) getWindow().clearFlags(ONLINE); js("onOffline()"); }
+            later.removeCallbacks(dim);
+            if (online) { awake = true; applyLight(); getWindow().addFlags(ONLINE); return; }
+            mic(false);
+            // Die Seite spielt noch den Abschied und meldet sich danach mit gone(). Erst dann geht der Bildschirm aus.
+            js("onOffline()");
+            later.postDelayed(dim, awake ? 9000 : 0);
         }});
     }
 
@@ -220,7 +258,8 @@ public class MainActivity extends Activity implements Link.Listener {
         runOnUiThread(new Runnable() { @Override public void run() {
             if (from != link) return;
             if (kind == 'U') mic(body.trim().equals("1"));
-            if (kind == 'D') js("onData(" + body + ")");
+            if (kind == 'Z') welcome(body);
+            else if (kind == 'D') js("onData(" + body + ")");
             else if (kind == 'I') js("onArt('" + body + "')");
             else if (kind == 'P') js("onIcon('" + body + "')");
             else if (kind >= 'A' && kind <= 'Z') js("onLine('" + kind + "'," + body + ")");
@@ -229,6 +268,7 @@ public class MainActivity extends Activity implements Link.Listener {
 
     private class Bridge {
         @JavascriptInterface public void send(String cmd) { Link l = link; if (l != null) l.send(cmd); }
+        @JavascriptInterface public void gone() { runOnUiThread(new Runnable() { @Override public void run() { dim(); } }); }
         @JavascriptInterface public String load() { return getPreferences(MODE_PRIVATE).getString("config", ""); }
         @JavascriptInterface public void save(String json) { getPreferences(MODE_PRIVATE).edit().putString("config", json).apply(); }
         /** Zeitpunkt in Millisekunden, 0 löscht den Wecker. Er klingelt auch, wenn der PC aus ist. */

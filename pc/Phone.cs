@@ -5,7 +5,10 @@ namespace A5Monitor;
 
 enum PhoneState { None, NeedsPermission, Offline, OtherPhone, Ready }
 
-/// <summary>Spricht über adb mit dem A5. Andere Android-Geräte werden nie angefasst.</summary>
+/// <summary>Ein angestecktes Android-Gerät. sdk ist die Android-Stufe, ab 21 (Android 5) läuft die App.</summary>
+sealed record Plugged(string serial, PhoneState state, string title, int sdk, string android);
+
+/// <summary>Spricht über adb mit dem gewählten Handy. Andere Android-Geräte werden nie angefasst.</summary>
 sealed class Phone(string adb)
 {
     public const string App = "at.a5monitor";
@@ -34,15 +37,38 @@ sealed class Phone(string adb)
         text.Split('\n').Select(l => Regex.Match(l.Trim(), @"^(\S+)\s+(device|unauthorized|offline|authorizing|connecting|recovery|no permissions.*)$"))
             .Where(m => m.Success).Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
 
+    /// <summary>Alle angesteckten Android-Geräte, für die Auswahl in der Einrichtung.</summary>
+    public List<Plugged> List()
+    {
+        var l = new List<Plugged>();
+        foreach (var (serial, state) in ParseDevices(Adb(20_000, "devices").text))
+        {
+            if (state != "device") { l.Add(new Plugged(serial, state is "unauthorized" or "authorizing" ? PhoneState.NeedsPermission : PhoneState.Offline, "", 0, "")); continue; }
+            var (code, text) = Adb(8000, "-s", serial, "shell", "getprop ro.product.manufacturer; getprop ro.product.model; getprop ro.build.version.sdk; getprop ro.build.version.release");
+            var p = text.Split('\n').Select(x => x.Trim()).ToArray();
+            l.Add(code == 0 && p.Length >= 4 && int.TryParse(p[2], out int sdk) ? new Plugged(serial, PhoneState.Ready, Title(p[0], p[1]), sdk, p[3]) : new Plugged(serial, PhoneState.Offline, "", 0, ""));
+        }
+        return l;
+    }
+
+    internal static string Title(string maker, string model)
+    {
+        if (maker != "") maker = char.ToUpperInvariant(maker[0]) + maker[1..];
+        return model.StartsWith(maker, StringComparison.OrdinalIgnoreCase) ? model : (maker + " " + model).Trim();
+    }
+
+    public void Choose(string serial) => Serial = serial;
+
+    /// <summary>Sucht das Handy aus der Einrichtung. Alle anderen bleiben unberührt.</summary>
     public PhoneState Find()
     {
-        var all = ParseDevices(Adb(20_000, "devices").text);
-        bool other = false;
+        var all = ParseDevices(Adb(20_000, "devices").text); string want = Config.Now.serial; bool other = false;
         foreach (var (serial, state) in all.Where(x => x.state == "device"))
         {
-            if (serial == Serial) return PhoneState.Ready;
-            var (code, model) = Adb(8000, "-s", serial, "shell", "getprop ro.product.model");
-            if (code == 0 && model.Trim().StartsWith("SM-A520", StringComparison.OrdinalIgnoreCase)) { Serial = serial; return PhoneState.Ready; }
+            if (serial == want) { Serial = serial; return PhoneState.Ready; }
+            // Bis Version 2.5 gab es keine Auswahl, da war es immer ein Galaxy A5 (2017).
+            if (want == "" && Adb(8000, "-s", serial, "shell", "getprop ro.product.model") is (0, var model) && model.Trim().StartsWith("SM-A520", StringComparison.OrdinalIgnoreCase))
+            { Config.Now.serial = serial; Config.Now.model = Title("Samsung", model.Trim()); Config.Now.Save(); Serial = serial; return PhoneState.Ready; }
             other = true;
         }
         Serial = null;
@@ -58,22 +84,27 @@ sealed class Phone(string adb)
 
     public const string AllowMic = "pm grant " + App + " android.permission.RECORD_AUDIO";
 
-    /// <summary>Einmalige Einstellungen, damit der Bildschirm ohne PC ausgeht und kein Sperrbildschirm stört.</summary>
-    public void Prepare()
+    static readonly (string where, string key, string value)[] Tuned = [("system", "screen_off_timeout", "15000"), ("global", "stay_on_while_plugged_in", "0")];
+
+    /// <summary>Einmalige Einstellungen. Ist das Handy nur für die Anzeige da, geht der Bildschirm ohne PC schnell aus und kein Sperrbildschirm stört.</summary>
+    public void Prepare(bool onlyDisplay)
     {
-        foreach (var c in new[] {
-            "settings put system screen_off_timeout 15000",
-            "settings put global stay_on_while_plugged_in 0",
-            "locksettings set-disabled true",
-            "dumpsys deviceidle whitelist +" + App,
-            AllowMic,
-            // Welcher Browser die Anzeige zeichnet, hilft beim Nachstellen von Darstellungsfehlern.
-            "dumpsys webviewupdate | grep -i current" })
+        var old = Config.Now.before;
+        if (onlyDisplay)
         {
-            var (code, text) = Shell(c);
-            Log.Write($"Handy: {c} -> {code} {text}");
+            foreach (var (where, key, value) in Tuned)
+            {
+                if (!old.ContainsKey(key) && Shell($"settings get {where} {key}") is (0, var was) && was.Trim() is var w && w != value && w.All(char.IsAsciiDigit)) old[key] = w;
+                Run($"settings put {where} {key} {value}");
+            }
+            if (!old.ContainsKey("lock") && Shell("locksettings get-disabled") is (0, var off) && off.Trim() == "false") old["lock"] = "false";
+            Run("locksettings set-disabled true"); Config.Now.Save();
         }
+        Run("dumpsys deviceidle whitelist +" + App); Run(AllowMic);
+        // Welcher Browser die Anzeige zeichnet, hilft beim Nachstellen von Darstellungsfehlern.
+        Run("dumpsys webviewupdate | grep -i current");
     }
+    void Run(string c) { var (code, text) = Shell(c); Log.Write($"Handy: {c} -> {code} {text}"); }
 
     public bool Wake(string token)
     {
@@ -85,5 +116,13 @@ sealed class Phone(string adb)
 
     public void Sleep() { if (Serial != null) Shell("input keyevent KEYCODE_SLEEP", 2500); }
 
-    public void Uninstall() { if (Serial != null) { Dev(20_000, "uninstall", App); Shell("settings put system screen_off_timeout 30000"); } }
+    /// <summary>Nimmt die App vom Handy und stellt zurück, was Prepare geändert hat.</summary>
+    public void Uninstall()
+    {
+        if (Serial == null) return;
+        Dev(20_000, "uninstall", App); var old = Config.Now.before;
+        foreach (var (where, key, _) in Tuned) if (old.TryGetValue(key, out var was) && was != "" && was.All(char.IsAsciiDigit)) Shell($"settings put {where} {key} {was}");
+        if (!old.ContainsKey("screen_off_timeout")) Shell("settings put system screen_off_timeout 30000");
+        if (old.GetValueOrDefault("lock") == "false") Shell("locksettings set-disabled false");
+    }
 }

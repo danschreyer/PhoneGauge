@@ -1,7 +1,10 @@
 var $=function(i){return document.getElementById(i)};
+// Eine Einheit rem: 1 % der Breite, auf sehr breiten Bildschirmen weniger, damit alles in die Höhe passt (siehe style.css)
+function rem(){return Math.min(window.innerWidth/100,window.innerHeight/54)}
 function has(v){return v!==null&&v!==undefined&&v===v}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function num(v,d){return has(v)?v.toFixed(d||0).replace('.',','):'–'}
+function num(v,d){return has(v)?v.toFixed(d||0).replace('.',LANG==='en'?'.':','):'–'}
+function hhmm(c){if(!CFG.h12)return c;var h=+c.slice(0,2);return (h%12||12)+c.slice(2,5)+(h<12?' AM':' PM')}
 function txt(e,h){if(e&&e._h!==h){e._h=h;e.innerHTML=h}}
 function dur(s){var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+' T '+h+' Std':h?h+' Std '+m+' Min':m+' Min'}
 function mmss(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
@@ -13,7 +16,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',art:1,move:1,heat:1,fire:60,saver:10,name:'Daniel',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
+ look:{theme:'schwarz',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -75,7 +78,7 @@ function fit(c){var w=c.clientWidth,h=c.clientHeight,q=Math.min(2,window.deviceP
  var x=c.getContext('2d');x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,w,h);x.w=w;x.h=h;return x}
 function nice(v){var p=Math.pow(10,Math.floor(Math.log(Math.max(v,1e-6))/Math.LN10)),f=v/p;return p*(f<=1?1:f<=2?2:f<=2.5?2.5:f<=4?4:f<=5?5:f<=8?8:10)}
 // o: ids, cols, span in Sekunden, back = Abstand zur Gegenwart, cur = Sekunde unter dem Finger
-function chart(c,o){var x=fit(c);if(!x)return;var u=window.innerWidth/100,L=(has(o.pad)?o.pad:5)*u,B=o.axis?2.8*u:.8*u,W=x.w-L-(o.right||0)*u,H=x.h-B-u,end=(Date.now()-T0)/1000-1-(o.back||0),beg=end-o.span,i,k;
+function chart(c,o){var x=fit(c);if(!x)return;var u=rem(),L=(has(o.pad)?o.pad:5)*u,B=o.axis?2.8*u:.8*u,W=x.w-L-(o.right||0)*u,H=x.h-B-u,end=(Date.now()-T0)/1000-1-(o.back||0),beg=end-o.span,i,k;
  var m0=M[o.ids[0]],lo=m0.lo,hi=m0.hi,step=Math.max(1,Math.floor(o.span/(W*.8)));
  if(!has(hi)){hi=0;for(k=0;k<o.ids.length;k++)for(i=Math.floor(beg);i<=end;i+=1){var q=val(M[o.ids[k]],i);if(q>hi)hi=q}hi=nice(Math.max(hi*1.08,m0.d?1:10));lo=0;
   if(c._hi&&Math.abs(c._hi-hi)>.001&&c._id===o.ids[0]){c._hi+=(hi-c._hi)*.18;if(Math.abs(c._hi-hi)<hi*.01)c._hi=hi;hi=c._hi}else c._hi=hi;c._id=o.ids[0]}
@@ -113,7 +116,7 @@ function live(now){var c=$('live');if(newest===null||offline||page!==0||!c||shee
  var h=Math.floor(head),k,v,lc=tint(o.c);
  // Die Zahl ist der Schnitt der letzten Sekunden und wechselt nur im eingestellten Takt.
  if(now-calmAt>o.every*1000||calmV===null){var a=[];for(k=h-Math.max(3,o.every*4)+1;k<=h;k++)if(has(LV[k]))a.push(LV[k]);if(a.length){v=rate(a,inGame);calmAt=now;still=v===null;if(still)v=last&&last.hz;if(calmV===null||!has(v)||Math.abs(v-calmV)>=1)calmV=has(v)?v:null;odo($('fpsn'),calmV);calmText(last)}}
- var x=fit(c);if(!x)return;var u=window.innerWidth/100,R=x.w-2.6*u,step=R/SPAN,pad=2.3*u,B=x.h-.3*u;
+ var x=fit(c);if(!x)return;var u=rem(),R=x.w-2.6*u,step=R/SPAN,pad=2.3*u,B=x.h-.3*u;
  function Y(v){return B-(B-pad)*Math.min(1,v/top)}
  x.strokeStyle=GRID;x.lineWidth=1;[0,.5,1].forEach(function(g){x.beginPath();x.moveTo(0,Y(g*top));x.lineTo(x.w,Y(g*top));x.stroke()});
  var fr=head-h,pts=[];for(k=h-SPAN-1;k<=h;k++)if(has(LV[k]))pts.push([R-(head-k)*step,Y((has(LV[k-1])&&has(LV[k+1]))?(LV[k-1]+2*LV[k]+LV[k+1])/4:LV[k])]);
@@ -157,7 +160,7 @@ function subText(id,d,x){var m=M[id],v=has(x)?x:m.get(d);if(!has(v))return '';if
 function home(d){CFG.tiles.forEach(function(t,i){
   if(t==='none')return;if(t==='fps'){calmText(d);var bk=brake(d,1);txt($('brake'),bk);$('lspan').style.display=bk?'none':'';if(!d.shown)odo($('fpsn'),d.fps?d.fps.v:null);return}
   if(t==='fans'){txt($('tfans'),(d.fans||[]).slice(0,4).map(function(f){return '<div class="row" style="display:block;padding:.7rem 0"><div class="sub">'+esc(fanName(f))+'</div><div style="font-size:2.6rem">'+fanText(f)+'</div></div>'}).join('')||'<div class="sub">Kein Lüfterwert</div>');return}
-  if(t==='clock'){txt($('tclk'),d.clock);txt($('tclkd'),d.date);return}
+  if(t==='clock'){txt($('tclk'),hhmm(d.clock));txt($('tclkd'),d.date);return}
   var o=CFG.tile[t],v=tileVal(t,d),cl='card tile',lc='low',ar='',tv=t==='cpu'?M.ct.get(d):t==='gpu'?M.gt.get(d):null;
   if(o.warn&&has(tv)){if(tv>=o.warn+10){cl+=' critc';lc+=' crit';ar=' <small>▲ zu heiß</small>'}else if(tv>=o.warn){cl+=' hotc';lc+=' hot';ar=' <small>▲ heiß</small>'}}
   $('t'+i).className=cl+($('t'+i)._down?' down':'');
@@ -256,7 +259,7 @@ var SIDE={
  fans:{build:function(){return '<h2>Alle Lüfter</h2><div class="rows" id="v0"></div><div class="hint">Welcher Lüfter wo sitzt, verrät das Mainboard nicht. Halte oben auf einen Lüfter, um ihn umzubenennen.</div>'},draw:function(d){txt($('v0'),(d.fans||[]).map(function(f){return '<div class="row"><span class="n">'+esc(fanName(f))+'</span><span class="v">'+fanText(f)+(has(f.v)&&has(f.p)?', '+num(f.p)+' %':'')+'</span></div>'}).join(''))}},
  disk:{build:function(){return '<h2>Platz</h2><div class="rows" id="v0"></div>'},draw:function(d){txt($('v0'),(d.disks||[]).map(function(k){return '<div style="margin:1rem 0"><div class="row" style="min-height:3rem"><span class="n">'+esc(k.n)+'</span><span class="v"><b>'+num(k.free)+'</b> GB frei</span></div><div class="meter"><b style="width:'+100*(1-k.free/k.total)+'%"></b></div><div class="sub" style="margin-top:.5rem;font-size:1.6rem">'+num(k.total)+' GB insgesamt</div></div>'}).join(''))}},
  net:{build:function(){return '<h2>Heute</h2><div class="rows">'+kvr('Geladen','v0')+kvr('Gesendet','v1')+kvr('Verbindung','v2')+'</div><div class="hint">Ein Ping unter 40 ms ist zum Spielen gut. Springt er stark, liegt das Ruckeln am Netz.</div>'},draw:function(d){var x=d.x;if(!x)return;txt($('v0'),bytes(x.day.dn));txt($('v1'),bytes(x.day.up));txt($('v2'),x.ping===-1?'<b style="color:#ff6b6b">keine Antwort</b>':has(x.ping)?'<b>steht</b>':'–')}},
- pow:{build:function(){return '<h2>Kosten</h2><div class="rows">'+kvr('Heute','v0')+kvr('Letzte 30 Tage','v1')+'</div><div class="hint">Geschätzt aus Prozessor und Grafikkarte plus 30 W für den Rest, ohne Monitor. Gerechnet mit '+num(CFG.price)+' Cent je kWh.</div>'},draw:function(d){if(!d.x)return;txt($('v0'),money(d.x.day.wh));txt($('v1'),HIST?money(sumDays(30,'wh')):'–')}},
+ pow:{build:function(){return '<h2>Kosten</h2><div class="rows">'+kvr('Heute','v0')+kvr('Letzte 30 Tage','v1')+'</div><div class="hint">Geschätzt aus Prozessor und Grafikkarte plus 30 W für den Rest, ohne Monitor. Gerechnet mit '+num(CFG.price)+' '+(CUR[CFG.cur]||CUR.eur)[1]+' je kWh.</div>'},draw:function(d){if(!d.x)return;txt($('v0'),money(d.x.day.wh));txt($('v1'),HIST?money(sumDays(30,'wh')):'–')}},
  phone:{build:function(){return '<h2>Helligkeit</h2><div style="display:flex;margin-top:1.4rem">'+slider('bright')+'</div><div style="display:flex">'+opt('Automatisch','bauto','autob',!CFG.bright)+'</div><div class="hint">Hell verbraucht mehr Strom und macht das Handy wärmer.</div>'},draw:function(){var e=$('autob');if(e)e.className='opt'+(CFG.bright>0||CFG.bright===-2?'':' on');sync('bright')}}};
 
 /* ---------- Schieberegler ---------- */
@@ -346,28 +349,28 @@ document.addEventListener('touchstart',function(e){idle=0;touched=Date.now();if(
  if(tc.hold)tc.timer=setTimeout(function(){if(!tc||tc.moved)return;var h=tc.hold;downOff();tc.moved=true;tc.done=true;buzz();run(h.getAttribute('data-hold'),[tc.x,tc.y])},480)},{passive:true});
 document.addEventListener('touchmove',function(e){if(!tc)return;idle=0;var t=e.touches[0],dx=t.clientX-tc.x,dy=t.clientY-tc.y;
  if(tc.sl){if(!drag&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy))drag=tc.sl.getAttribute('data-sl');if(drag){tc.moved=true;slideTo(tc.sl,t.clientX)}return}
- if(tc.zoom){var w=$('zc').clientWidth-6.6*window.innerWidth/100;if(tc.pin&&e.touches.length===2){var d=Math.abs(e.touches[0].clientX-e.touches[1].clientX)+30,ns=Math.max(15,Math.min(N,tc.pin.span*tc.pin.d/d)),r=$('zc').getBoundingClientRect(),f=1-(tc.pin.mid-r.left-5*window.innerWidth/100)/w;V.span=ns;V.back=lim(tc.pin.back+(tc.pin.span-ns)*Math.max(0,Math.min(1,f)));V.cur=null;V.dirty=true}
+ if(tc.zoom){var w=$('zc').clientWidth-6.6*rem();if(tc.pin&&e.touches.length===2){var d=Math.abs(e.touches[0].clientX-e.touches[1].clientX)+30,ns=Math.max(15,Math.min(N,tc.pin.span*tc.pin.d/d)),r=$('zc').getBoundingClientRect(),f=1-(tc.pin.mid-r.left-5*rem())/w;V.span=ns;V.back=lim(tc.pin.back+(tc.pin.span-ns)*Math.max(0,Math.min(1,f)));V.cur=null;V.dirty=true}
   else if(!tc.pin&&(tc.moved||Math.abs(dx)>8)){tc.moved=true;V.cur=null;V.back=lim(tc.back+dx/w*V.span);V.dirty=true}return}
  if(!tc.moved&&Math.abs(dx)+Math.abs(dy)>14){tc.moved=true;downOff()}
  if(tc.moved&&!tc.done&&tc.free){var i=VIS.indexOf(page),edge=i===0&&dx>0||i===VIS.length-1&&dx<0;place(false,edge?dx*.25:dx)}},{passive:true});
 function lim(b){return Math.max(0,Math.min(Math.max(0,hsec-V.span*.3),b))}
 document.addEventListener('touchend',function(e){if(!tc||e.touches.length)return;var t=e.changedTouches[0],dx=t.clientX-tc.x,c=tc;downOff();tc=null;
  if(c.sl){if(drag||!c.moved&&Math.abs(t.clientY-c.y)<14)slideTo(c.sl,t.clientX,true);drag=null;return}
- if(c.zoom){if(c.pin||c.moved)return;var now=Date.now();if(now-(V.tapAt||0)<320){V.back=0;V.span=300;V.cur=null}else{var r=$('zc').getBoundingClientRect(),u=window.innerWidth/100,q=(t.clientX-r.left-5*u)/(r.width-6.6*u);V.cur=V.cur===null?(Date.now()-T0)/1000-1-V.back-V.span*(1-q):null}V.tapAt=now;V.dirty=true;return}
+ if(c.zoom){if(c.pin||c.moved)return;var now=Date.now();if(now-(V.tapAt||0)<320){V.back=0;V.span=300;V.cur=null}else{var r=$('zc').getBoundingClientRect(),u=rem(),q=(t.clientX-r.left-5*u)/(r.width-6.6*u);V.cur=V.cur===null?(Date.now()-T0)/1000-1-V.back-V.span*(1-q):null}V.tapAt=now;V.dirty=true;return}
  if(c.done)return;if(c.moved){if(c.free&&page!==8){var i=VIS.indexOf(page),fast=Math.abs(dx)/(Date.now()-c.t)>.35;if((Math.abs(dx)>window.innerWidth*.2||fast)&&Math.abs(dx)>24)i=Math.max(0,Math.min(VIS.length-1,i+(dx<0?1:-1)));go(VIS[i])}return}
  if(c.tap){click()}if(c.tap)run(c.tap.getAttribute('data-tap'),[c.x,c.y])},{passive:true});
 document.addEventListener('touchcancel',function(){downOff();if(tc&&tc.free&&tc.moved)place(true);tc=null;drag=null},{passive:true});
 
 /* ---------- Vom PC ---------- */
 function render(d){if(!sheet){if(page===0)home(d);else pages(d)}}
-window.onData=function(d){last=d;posAt=Date.now();if(offline){offline=false;$('off').style.display='none';hello()}dynamic(d);record(d);feed(d.shown,d.hz);
- txt($('clock'),d.clock);txt($('date'),d.date);txt($('up'),'PC läuft '+dur(d.up));
+window.onData=function(d){last=d;posAt=Date.now();if(offline){offline=false;found()}else if(byeAt&&Date.now()-byeAt>8000){byeAt=0;kStop()}dynamic(d);record(d);feed(d.shown,d.hz);
+ txt($('clock'),hhmm(d.clock));txt($('date'),d.date);txt($('up'),'PC läuft '+dur(d.up));
  if(sheet)sheet.draw(d);else render(d);popLive();extra(d);musik(d);mehr()};
 setInterval(function(){if(offline||tc)return;idle++;if(CFG.home&&idle>CFG.home&&(!sheet||!/music|watch|timer|lyrics|board|msgs|lamps/.test(sheet.k))&&(page&&page!==9||sheet||pop)){closepop();if(sheet)close();if(page&&page!==9)go(0)}},1000);
 window.onArt=function(b){art=b?'background-image:url(data:image/jpeg;base64,'+b+')':'';[$('song').querySelector('.cover'),$('mc')].forEach(function(c){if(!c)return;c.className='cover'+(b?' art':'');c.style.backgroundImage=b?'url(data:image/jpeg;base64,'+b+')':''});artGlow(b)};
 window.onIcon=function(s){var i=s.indexOf(' ');ICON[s.slice(0,i)]=s.slice(i+1)};
 window.onPhone=function(p,t,ch){PH={p:p,t:t};var e=$('phone'),hot=t>=43;e.className=hot||(p<=15&&!ch)?'alarm':'';txt(e,(hot?'▲ Handy zu heiß ':'Handy ')+p+' %, '+Math.round(t)+' °C')};
-window.onOffline=function(){offline=true;$('mchip').style.display='none';greeted=false;mhi=false;offAt=Date.now();$('off').style.display='block';if(sheet)close();closepop();if(full&&full!=='ring')hideFull();if(page)go(0)};
+window.onOffline=function(){offline=true;$('mchip').style.display='none';greeted=false;mhi=false;offAt=Date.now();clearTimeout(byeT);byeT=setTimeout(lost,full==='bye'?0:1300)};
 var step=0,PX=[[0,0],[.5,.3],[.9,0],[.5,-.4],[0,-.7],[-.5,-.4],[-.9,0],[-.5,.4]];
 setInterval(function(){step=(step+1)%PX.length;$('shift').style.transform='translate('+PX[step][0]+'rem,'+PX[step][1]+'rem)'},120000);
 window._t={go:go,run:run,cfg:function(){return CFG},M:M,back:function(s){T0-=s*1000},V:function(){return V},live:function(){return{calm:calmV}}};

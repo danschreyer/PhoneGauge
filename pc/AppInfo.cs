@@ -23,7 +23,7 @@ sealed record AppInfo(string Key, string Title, string Icon)
         lock (Cache)
         {
             if (Cache.TryGetValue(process, out var hit)) return hit;
-            string? file = null, title = Names.GetValueOrDefault(process);
+            string? file = null, title = Names.GetValueOrDefault(process) is { } n ? T(n) : null;
             try { if (pid > 0) { using var p = Process.GetProcessById(pid); file = p.MainModule?.FileName; } }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
             string icon = "";
@@ -36,6 +36,9 @@ sealed record AppInfo(string Key, string Title, string Icon)
 
     /// <summary>Prozessname zum Kürzel, falls das Programm schon einmal vorkam.</summary>
     public static (string process, string title)? Find(string key) { lock (Cache) { var x = Cache.FirstOrDefault(c => c.Value.Key == key); return x.Key == null ? null : (x.Key, x.Value.Title); } }
+
+    /// <summary>Nach einem Wechsel der Sprache heißen manche Programme anders.</summary>
+    public static void Forget() { lock (Cache) Cache.Clear(); }
 
     /// <summary>Alle Symbole, die bisher gebraucht wurden.</summary>
     public static (string key, string png)[] Icons() { lock (Cache) return Cache.Values.Select(i => (i.Key, i.Icon)).ToArray(); }

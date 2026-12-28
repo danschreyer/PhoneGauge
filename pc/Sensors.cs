@@ -127,14 +127,14 @@ sealed class Sensors : IDisposable
             if (v > 0) _spun.Add(k);
             // Anschlüsse ohne Lüfter melden immer 0. Bei großen Platinen gibt es davon viele.
             if (board.Count > 3 && !_spun.Contains(k)) continue;
-            list.Add(new Fan(k, x.Index == 0 ? "CPU-Lüfter" : board.Count == 2 ? "Gehäuselüfter" : "Lüfter " + (x.Index + 1),
+            list.Add(new Fan(k, x.Index == 0 ? T("CPU-Lüfter") : board.Count == 2 ? T("Gehäuselüfter") : T("Lüfter ") + (x.Index + 1),
                 // 0 heißt beim Mainboard nur: kein Drehzahlsignal. Der Lüfter kann sich trotzdem drehen. Kurze Aussetzer überbrückt der letzte Wert.
                 v > 0 ? Math.Round(v) : seen.good > 0 && now - seen.at < 30_000 ? Math.Round(seen.v) : null, null));
         }
         var gpu = _pc.Hardware.Where(x => x.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd).SelectMany(All).ToList();
         double? rpm = Pick(gpu, SensorType.Fan, "GPU"), pct = _nv?.FanPercent() ?? Pick(gpu, SensorType.Control, "GPU Fan");
         if (rpm > 0) _spun.Add("g");
-        if (rpm != null || pct != null) list.Add(new Fan("g", "Grafikkarten-Lüfter", _spun.Contains("g") ? Math.Round(rpm ?? 0) : null, pct));
+        if (rpm != null || pct != null) list.Add(new Fan("g", T("Grafikkarten-Lüfter"), _spun.Contains("g") ? Math.Round(rpm ?? 0) : null, pct));
         return list.ToArray();
     }
 

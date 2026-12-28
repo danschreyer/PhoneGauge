@@ -23,9 +23,9 @@ def ok(c,n,x=""):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]);pg=b.new_page(viewport=dict(width=640,height=360),device_scale_factor=2,has_touch=True);pg.set_default_timeout(4000)
     errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
+    pg.add_init_script("window.SENT=[];window.A5={send:c=>SENT.push(c),save:s=>window.CFGS=s,load:()=>window.CFGS||'{\"v\":2,\"look\":{\"name\":\"Alex\"},\"hide\":{\"p9\":1},\"viz\":0}',bright:b=>window.BR=b,buzz:()=>window.BZ=(window.BZ||0)+1,alarm:t=>window.AL=+t,alarmOff:()=>window.AO=(window.AO||0)+1,speak:t=>window.SP=t,loud:()=>0,warn:()=>window.WN=(window.WN||0)+1}")
     pg.goto("file:///home/user/a5/android/assets/index.html");cdp=pg.context.new_cdp_session(pg)
-    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(700);pg.screenshot(path=f"{o}/begruessung.png");ok("Daniel" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(3000);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
+    pg.evaluate("a=>a.forEach(x=>{onData(x);_t.back(1)})",[d(i) for i in range(900)]);pg.evaluate("onPhone(97,33,true)");pg.wait_for_timeout(2600);pg.screenshot(path=f"{o}/begruessung.png");ok("Alex" in pg.inner_text("#full"),"Begrüßung");pg.wait_for_timeout(4200);ok(pg.evaluate("_t.X().full")==None,"Begrüßung geht weg");ok("hist" in pg.evaluate("SENT.splice(0)"),"fragt nach dem Tagebuch")
     def data(**k): pg.evaluate("a=>onData(a)",d(900,**k))
     def touch(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
     def mid(s): r=pg.locator(s).first.bounding_box();assert r,s;return r["x"]+r["width"]/2,r["y"]+r["height"]/2
@@ -92,6 +92,6 @@ with sync_playwright() as p:
     for n in range(9): pg.evaluate(f"_t.go({n})")
     pg.evaluate("_t.go(0)")
     for m,c in [(0,True),(1,True),(0,False),(1,False),(1,None)]: data(mute=bool(m),mic=c);print("     ",m,c,pg.inner_text("#key3"),pg.get_attribute("#key3","class"))
-    pg.evaluate("onOffline()");ok(vis("#off") or pg.evaluate("document.getElementById('off').style.display")=="block","ohne PC schwarz");data()
+    pg.evaluate("onOffline()");pg.wait_for_timeout(6600);ok(vis("#off") or pg.evaluate("document.getElementById('off').style.display")=="block","ohne PC schwarz");data()
     pg.add_init_script("window.CFGS="+repr(cfg).replace("'{","'{"));pg.reload();data();pg.wait_for_timeout(3500);ok(pg.evaluate("_t.cfg().tile.cpu.style")=="line" and pg.evaluate("_t.cfg().keys[0]")=="mixer","Einstellungen überleben Neustart")
     ok(not errs,"keine Fehler auf der Seite",errs);print("ALLES OK" if not bad else f"{bad} Fehler");b.close()

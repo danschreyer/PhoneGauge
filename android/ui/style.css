@@ -1,6 +1,7 @@
 :root{--bg:#000;--pop:#1a1a1d;--opt:#29292e;--ink:#f1f1f2;--ink2:#a9a9ae;--ink3:#828289;--card:#141416;--up:#1f1f23;--line:#2b2b30;--warn:#fbb315;--crit:#dc3c3d}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html{font-size:1vw;touch-action:none}
+@media (min-aspect-ratio:100/54){html{font-size:1.85185vh}}
 body{background:var(--bg);color:var(--ink);font-family:Roboto,sans-serif;font-size:2rem;font-variant-numeric:tabular-nums;overflow:hidden;height:100vh;width:100vw}
 svg{display:block}
 #shift{transition:transform 20s linear;position:absolute;left:1rem;top:1rem;right:1rem;bottom:1rem}
