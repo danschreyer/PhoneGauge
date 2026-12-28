@@ -98,17 +98,29 @@ sealed class Phone(string adb)
                 Run($"settings put {where} {key} {value}");
             }
             if (!old.ContainsKey("lock") && Shell("locksettings get-disabled") is (0, var off) && off.Trim() == "false") old["lock"] = "false";
-            Run("locksettings set-disabled true"); Config.Now.Save();
+            Run("locksettings set-disabled true"); Run("dumpsys deviceidle whitelist +" + App); Config.Now.Save();
         }
-        Run("dumpsys deviceidle whitelist +" + App); Run(AllowMic);
+        // Vorher war es nur für die Anzeige da, jetzt nicht mehr
+        else if (old.Count > 0) { Restore(); Run("dumpsys deviceidle whitelist -" + App); old.Clear(); Config.Now.Save(); }
+        Run(AllowMic);
         // Welcher Browser die Anzeige zeichnet, hilft beim Nachstellen von Darstellungsfehlern.
         Run("dumpsys webviewupdate | grep -i current");
     }
     void Run(string c) { var (code, text) = Shell(c); Log.Write($"Handy: {c} -> {code} {text}"); }
 
+    /// <summary>Läutet es oder wird gerade telefoniert? Dann hat die Anzeige Pause.</summary>
+    public bool InCall() => Regex.IsMatch(Shell("dumpsys telephony.registry | grep mCallState", 4000).text, @"mCallState=[12]");
+
+    /// <summary>Legt nur die Leitung über das Kabel. Öffnet jemand die App selbst, findet sie damit den PC.</summary>
+    public bool Link()
+    {
+        if (Dev(8000, "reverse", $"tcp:{PhoneServer.Port}", $"tcp:{PhoneServer.Port}") is not { code: not 0 } r) return true;
+        Log.Write("Handy: Verbindung über Kabel: " + r.text); return false;
+    }
+
     public bool Wake(string token)
     {
-        if (Dev(8000, "reverse", $"tcp:{PhoneServer.Port}", $"tcp:{PhoneServer.Port}") is { code: not 0 } r) { Log.Write("Handy: Verbindung über Kabel: " + r.text); return false; }
+        if (!Link()) return false;
         var (code, text) = Shell($"input keyevent KEYCODE_WAKEUP; am start -n {App}/.MainActivity --es token {token}", 12_000);
         if (code != 0 || text.Contains("Error")) { Log.Write("Handy: Start: " + text); return false; }
         return true;
@@ -120,9 +132,36 @@ sealed class Phone(string adb)
     public void Uninstall()
     {
         if (Serial == null) return;
-        Dev(20_000, "uninstall", App); var old = Config.Now.before;
+        Dev(20_000, "uninstall", App); if (Config.Now.only) Restore();
+    }
+
+    void Restore()
+    {
+        var old = Config.Now.before;
         foreach (var (where, key, _) in Tuned) if (old.TryGetValue(key, out var was) && was != "" && was.All(char.IsAsciiDigit)) Shell($"settings put {where} {key} {was}");
         if (!old.ContainsKey("screen_off_timeout")) Shell("settings put system screen_off_timeout 30000");
         if (old.GetValueOrDefault("lock") == "false") Shell("locksettings set-disabled false");
     }
+}
+
+/// <summary>
+/// Entscheidet, wann die Anzeige von selbst nach vorne kommt. Ist das Handy nur für sie da, immer wieder.
+/// Bei einem normalen Handy nur zu einem Anlass: PC gestartet oder aufgewacht, Handy neu angesteckt oder am PC gewünscht.
+/// Wer die Anzeige danach verlässt, wird nicht zurückgeholt.
+/// </summary>
+sealed class WakeRule
+{
+    const int Every = 8000, Tries = 3;
+    readonly object _gate = new(); bool _due = true; int _tries, _gone; long _at = -Every;
+
+    public void Fresh() { lock (_gate) { _due = true; _tries = 0; _at = -Every; } }
+    public void Connected() { lock (_gate) { _due = false; _gone = 0; _at = -Every; } }
+    /// <summary>Kein Handy da. Ein einzelner Aussetzer von adb ist noch kein Abstecken.</summary>
+    public void Gone() { lock (_gate) if (++_gone >= 2) { _due = true; _tries = 0; } }
+    /// <summary>Das Handy ist da, aber nicht verbunden. Nach einem Versuch braucht die App ein paar Sekunden, bis sie sich meldet.</summary>
+    public bool Now(bool only, long now) { lock (_gate) { _gone = 0; if (now - _at < Every || !only && (!_due || _tries >= Tries)) return false; _at = now; _tries++; return true; } }
+    /// <summary>Der Versuch fiel aus, weil telefoniert wird. Er zählt nicht.</summary>
+    public void Later() { lock (_gate) _tries--; }
+    /// <summary>Am Handy ist gerade etwas anderes offen, und das soll so bleiben.</summary>
+    public bool Resting(bool only) { lock (_gate) return !only && (!_due || _tries >= Tries); }
 }

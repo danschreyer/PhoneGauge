@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace A5Monitor;
 
 /// <summary>Eine Messung fürs Tagebuch. Datenmengen in Byte seit der letzten Messung.</summary>
-record Sample(double? cl, double? ct, double? gl, double? gt, double watt, long down, long up, bool active, Fps? fps);
+record Sample(double? cl, double? ct, double? gl, double? gt, double watt, long down, long up, bool active, Fps? fps, App? front = null);
 record DayNow(double on, double act, double wh, double dn, double up);
 /// <summary>Bericht zum letzten Spiel, mins in Minuten.</summary>
 record GameReport(string id, string k, string n, double mins, double avg, double low, double? gt, double? ct, int stut);
@@ -17,13 +17,16 @@ sealed class Diary(string file)
         public double on { get; set; } public double act { get; set; } public double wh { get; set; } public double dn { get; set; } public double up { get; set; }
         /// <summary>Je Stunde: Messungen, dann Schnitt von CPU, CPU-Grad, GPU, GPU-Grad, danach die höchsten Grad von CPU und GPU.</summary>
         public Dictionary<int, double[]> h { get; set; } = [];
+        /// <summary>Sekunden je Spiel, und je Programm, das vorne war.</summary>
         public Dictionary<string, double> g { get; set; } = [];
+        public Dictionary<string, double> p { get; set; } = [];
     }
     public sealed record Rec(double v, string t, string d);
     public sealed class Data
     {
         public SortedDictionary<string, Day> days { get; set; } = new(StringComparer.Ordinal);
         public Dictionary<string, string> names { get; set; } = [];
+        public Dictionary<string, string> apps { get; set; } = [];
         public Dictionary<string, Rec> rec { get; set; } = [];
         public GameReport? rep { get; set; }
     }
@@ -74,6 +77,8 @@ sealed class Diary(string file)
                 if (now - _game.Start > TimeSpan.FromMinutes(1)) _game.Low = Math.Min(_game.Low, f.low);
                 if (now - _game.StutAt >= TimeSpan.FromMinutes(1)) { _game.StutAt = now; _game.Stut += f.stut; }
             }
+            // Das laufende Spiel steht schon in g. Alles andere zählt nur, solange jemand da ist.
+            if (s.active && s.front is { } a && a.k != s.fps?.k) { _d.apps[a.k] = a.n; day.p[a.k] = day.p.GetValueOrDefault(a.k) + secs; }
             if (now - _saved > TimeSpan.FromMinutes(1) || now < _saved) { _saved = now; Write(); }
         }
     }
@@ -101,7 +106,8 @@ sealed class Diary(string file)
     {
         string from = Key(now.AddDays(1 - SendDays));
         lock (_gate) return JsonSerializer.Serialize(new { today = Key(now), days = _d.days.Where(x => string.CompareOrdinal(x.Key, from) >= 0).ToDictionary(x => x.Key, x => new { on = Math.Round(x.Value.on), act = Math.Round(x.Value.act), wh = Math.Round(x.Value.wh, 1), dn = Math.Round(x.Value.dn), up = Math.Round(x.Value.up),
-            h = x.Value.h.ToDictionary(y => y.Key, y => y.Value.Select(z => Math.Round(z, 1))), g = x.Value.g.ToDictionary(y => y.Key, y => Math.Round(y.Value)) }), _d.names, _d.rec, _d.rep, play = Math.Round(_d.days.Values.Sum(x => x.g.Values.Sum()) / 3600, 1) });
+            h = x.Value.h.ToDictionary(y => y.Key, y => y.Value.Select(z => Math.Round(z, 1))), g = x.Value.g.ToDictionary(y => y.Key, y => Math.Round(y.Value)),
+            p = x.Value.p.Where(y => y.Value >= 30).ToDictionary(y => y.Key, y => Math.Round(y.Value)) }), _d.names, _d.apps, _d.rec, _d.rep, play = Math.Round(_d.days.Values.Sum(x => x.g.Values.Sum()) / 3600, 1) });
     }
 
     /// <summary>Beim Beenden: ein laufendes Spiel abschließen und speichern.</summary>

@@ -30,6 +30,8 @@ You need Windows 10 or 11 (64 bit), a phone with Android 5 or newer and a USB ca
 2. Windows says “Windows protected your PC” because the file is not signed with a purchased certificate. Choose “More info”, then “Run anyway”.
 3. Pick a language and follow the steps. The setup shows with pictures how to turn on USB debugging on the phone and downloads the drivers from their makers.
 
+You can also use your everyday phone. In that case, leave the box that says the phone is only used for the display unchecked. If you leave the display, the phone stays yours until you plug it in again or restart the PC.
+
 From then on PhoneGauge starts by itself whenever you sign in to Windows. To remove it, use “Installed apps” in Windows or the icon next to the clock.
 
 It was made for a Samsung Galaxy A5 (2017) and has not been tried on other phones yet. If something does not work, please open an [issue](https://github.com/danschreyer/PhoneGauge/issues).

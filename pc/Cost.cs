@@ -48,7 +48,7 @@ static class Cost
 /// <summary>Alle laufenden Prozesse mit einer einzigen Abfrage. Process.GetProcesses öffnet dafür jeden Prozess einzeln.</summary>
 static class Tasks
 {
-    public record struct Entry(int Pid, string Name, long Cpu, long Memory);
+    public record struct Entry(int Pid, string Name, long Cpu, long Memory, long Private);
     static byte[] _buf = new byte[512 * 1024];
 
     public static List<Entry> All()
@@ -66,7 +66,7 @@ static class Tasks
                     int len = *(ushort*)(p + 56); char* s = *(char**)(p + 64);
                     string name = s == null ? "" : new string(s, 0, len / 2);
                     if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
-                    list.Add(new Entry((int)*(long*)(p + 80), name, *(long*)(p + 40) + *(long*)(p + 48), *(long*)(p + 200)));
+                    list.Add(new Entry((int)*(long*)(p + 80), name, *(long*)(p + 40) + *(long*)(p + 48), *(long*)(p + 200), *(long*)(p + 8)));
                     uint next = *(uint*)p; if (next == 0) break; p += next;
                 }
         }

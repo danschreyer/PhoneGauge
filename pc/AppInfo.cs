@@ -10,7 +10,7 @@ namespace A5Monitor;
 sealed record AppInfo(string Key, string Title, string Icon)
 {
     static readonly Dictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase) {
-        ["dwm"] = "Windows-Oberfläche", ["explorer"] = "Windows-Explorer", ["svchost"] = "Windows-Dienste", ["MsMpEng"] = "Virenschutz", ["A5Monitor"] = "PC-Anzeige", ["PresentMon"] = "PC-Anzeige, FPS",
+        ["ApplicationFrameHost"] = "Windows-App", ["dwm"] = "Windows-Oberfläche", ["explorer"] = "Windows-Explorer", ["svchost"] = "Windows-Dienste", ["MsMpEng"] = "Virenschutz", ["A5Monitor"] = "PC-Anzeige", ["PresentMon"] = "PC-Anzeige, FPS",
         ["steamwebhelper"] = "Steam", ["steam"] = "Steam", ["chrome"] = "Chrome", ["msedge"] = "Edge", ["firefox"] = "Firefox", ["Spotify"] = "Spotify", ["Discord"] = "Discord", ["claude"] = "Claude",
         ["SearchHost"] = "Windows-Suche", ["StartMenuExperienceHost"] = "Startmenü", ["ShellExperienceHost"] = "Windows-Leiste", ["audiodg"] = "Windows-Ton", ["Taskmgr"] = "Task-Manager", ["csrss"] = "Windows-Kern",
         ["lsass"] = "Windows-Anmeldung", ["WmiPrvSE"] = "Windows-Verwaltung", ["TiWorker"] = "Windows-Update", ["Memory Compression"] = "Speicher-Komprimierung", ["#system"] = "Systemtöne" };

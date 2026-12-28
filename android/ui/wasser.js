@@ -22,7 +22,7 @@ function waterRun(){var c=$('wc'),x=c.getContext('2d'),W=c.width=960,H=c.height=
  function draw(){if(WS!==id||full!=='water'||!$('wc')){if(WS===id)WS=null;return}
   var now=Date.now(),t=(now-T0w)/1000,dt=old?Math.min(.1,(now-old)/1000):.03;old=now;
   // Die erste Minute flüssig, danach sparsamer, falls gerade niemand hinschaut.
-  setTimeout(function(){requestAnimationFrame(draw)},t<60||out?22:90);
+  setTimeout(function(){requestAnimationFrame(draw)},CFG.eco?90:t<60||out?22:90);
   var pour=t>.7&&t<4.1,o=out?(now-out)/1000:0;if(pour)lvl=Math.min(.84,lvl+dt*.25);if(out)lvl=Math.max(0,.84*(1-Math.pow(Math.min(1,o/1.9),1.4)));
   if(CFG.drink.snd&&!offline){if(pour&&t>snd){snd=t+.07+Math.random()*.06;beep(260+t*130+rnd(160),0,.07,.05)}if(out&&o<1.8&&o>(id.g||0)){id.g=o+.24;beep(330-o*70,0,.13,.16);beep(180,.05,.1,.1)}}
   x.drawImage(back,0,0);x.globalAlpha=.75+.25*Math.sin(t*.6);x.save();x.translate(260+Math.sin(t*.13)*60,0);x.rotate(.28);x.drawImage(ray,-150,-40);x.restore();x.globalAlpha=.6+.3*Math.sin(t*.43+2);x.save();x.translate(640+Math.sin(t*.1+1)*70,0);x.rotate(.2);x.drawImage(ray,-150,-40);x.restore();x.globalAlpha=1;

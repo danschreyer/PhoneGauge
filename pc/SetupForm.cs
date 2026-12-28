@@ -223,7 +223,7 @@ sealed class SetupForm : Form
     void Show(int i) { _shown = i; for (int k = 0; k < _how.Count; k++) { _how[k].On = k == i; _how[k].Invalidate(true); } var h = Guide()[i]; _art?.Set(h.title, h.items, h.hit, h.toggle, h.ask, i == 1); }
 
     /* ---------- Handys suchen, bei Schritt 3 und 4 ---------- */
-    long _since; bool _looking; List<Plugged> _found = []; string _pick = ""; bool _only = true; FlowLayoutPanel? _cards; string _drawn = "";
+    long _since; bool _looking; List<Plugged> _found = []; string _pick = ""; bool _only = Config.Now.only; FlowLayoutPanel? _cards; string _drawn = "";
     async Task Tick()
     {
         if (_step == 2 && Environment.TickCount64 - _turned > 4500) { _turned = Environment.TickCount64; Show((_shown + 1) % _how.Count); }
@@ -252,9 +252,22 @@ sealed class SetupForm : Form
         Head(T("Welches Handy soll es sein?"), T("Nur dieses Handy wird angefasst. Andere, die am PC hängen, bleiben in Ruhe."));
         _cards = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0, S(14), 0, 0), BackColor = Back }; _drawn = "-";
         var only = new CheckBox { Text = T("Das Handy ist nur noch für die Anzeige da"), Checked = _only, AutoSize = true, Font = new Font("Segoe UI Semibold", 10.5f), Margin = new Padding(S(3), S(22), 0, 0), BackColor = Back }; only.CheckedChanged += (_, _) => _only = only.Checked;
-        _state = Txt("", bold: true, top: 14, c: Blue);
-        Put(_cards, only, Txt(T("Mit Haken geht der Bildschirm nach 15 Sekunden ohne PC aus und die Wischsperre ist weg. Beim Entfernen wird beides zurückgestellt. Eine PIN bleibt, wie sie ist."), 9.5f, Dim, top: 4), _state);
+        _state = Txt("", bold: true, top: 12, c: Blue); _eco = Config.Now.eco == 1;
+        Put(_cards, only, Txt(T("Mit Haken geht der Bildschirm ohne PC nach 15 Sekunden aus und die Wischsperre ist bis zum Entfernen weg. Ohne Haken bleibt es dein normales Handy: Es läutet wie immer, und wenn du die Anzeige verlässt, kommt sie erst beim nächsten Anstecken oder PC-Start wieder."), 9.5f, Dim, top: 4),
+            Txt(T("Wie viel soll das Handy arbeiten?"), bold: true, top: 16), EcoCards(),
+            Txt(T("Gezeichnet wird immer am Handy, der PC misst nur. Dafür braucht das Programm dort rund 0,4 % vom Prozessor und 60 MB Speicher, gemessen an einem PC mit sechs Kernen. Dazu kommt PresentMon für die FPS. Was es zusammen bei dir braucht, siehst du am Handy unter „Effekte“."), 9.5f, Dim, top: 8), _state);
         if (_pick == "") _pick = Config.Now.serial; Buttons(T("Auf diesem Handy einrichten"), T("Zurück"), false); DrawPhones(); _clock.Start();
+    }
+    bool _eco;
+    Control EcoCards()
+    {
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, S(8), 0, 0), BackColor = Back }; var all = new List<Card>(); int w = (W - S(10)) / 2;
+        foreach (var (eco, name, text) in new[] { (false, T("Volle Anzeige"), T("Alles bewegt sich weich, mit lebendigem Hintergrund, Musikbalken und Feuer.")), (true, T("Handy schonen"), T("Viel weniger Bewegung. Gut für sehr alte Handys und wenn der Akku wichtig ist.")) })
+        {
+            var c = new Card { Size = new Size(w, S(86)), Margin = new Padding(0, 0, eco ? 0 : S(10), 0), On = eco == _eco }; var a = Txt(name, 11, bold: true); a.Location = new Point(S(16), S(9)); var b = Txt(text, 9.5f, Dim, width: w - S(30)); b.Location = new Point(S(16), S(33)); c.Controls.AddRange([a, b]);
+            c.Tap(() => { _eco = eco; foreach (var x in all) { x.On = x == c; x.Invalidate(); } }); all.Add(c); row.Controls.Add(c);
+        }
+        return row;
     }
     void DrawPhones()
     {
@@ -273,7 +286,7 @@ sealed class SetupForm : Form
         var p = _found.First(x => x.serial == _pick); _busy = true; _next.Enabled = _prev.Enabled = false; _state!.Text = T("App wird installiert …");
         try
         {
-            var phone = new Phone(Parts.Adb); phone.Choose(p.serial); if (Config.Now.serial != p.serial) Config.Now.before.Clear(); Config.Now.serial = p.serial; Config.Now.model = p.title; Config.Now.Save();
+            var phone = new Phone(Parts.Adb); phone.Choose(p.serial); if (Config.Now.serial != p.serial) Config.Now.before.Clear(); Config.Now.serial = p.serial; Config.Now.model = p.title; Config.Now.only = _only; Config.Now.eco = _eco ? 1 : 0; Config.Now.ecot = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); Config.Now.Save();
             var (ok, text) = await Task.Run(() => phone.Install(Path.Combine(Program.InstallDir, "A5Monitor.apk")));
             if (!ok) { Log.Write("App: " + text); throw new InvalidOperationException(Why(text)); }
             _state.Text = T("Handy wird eingestellt …"); await Task.Run(() => phone.Prepare(_only)); await Task.Run(Parts.Start);
@@ -294,7 +307,8 @@ sealed class SetupForm : Form
         void Tip(string h, string t) => Put(Txt(h, 11, bold: true, top: 18), Txt(t, c: Dim, top: 4));
         Tip(T("So bedienst du sie"), T("Tippen zeigt Einzelheiten, Halten öffnet Einstellungen. Wischen blättert um. Alles Weitere findest du am Handy über das Zahnrad oben rechts."));
         Tip(T("Am PC"), T("Unten rechts neben der Uhr ist das Symbol der PC-Anzeige. Dort kannst du sie pausieren, die Sprache wechseln oder alles wieder entfernen."));
-        Tip(T("Damit der Akku lange hält"), T("Schalte am Handy den Flugmodus ein. Die Anzeige braucht kein Netz, nur das Kabel."));
+        if (_only) Tip(T("Damit der Akku lange hält"), T("Schalte am Handy den Flugmodus ein. Die Anzeige braucht kein Netz, nur das Kabel."));
+        if (!_only) Tip(T("Handy normal benutzen"), T("Verlass die Anzeige wie jede andere App. Zurück kommst du über das App-Symbol am Handy oder am PC über „Am Handy zeigen“."));
         if (!Parts.HasPawn) Tip(T("Ohne CPU-Temperatur"), T("Der Treiber PawnIO ist nicht installiert. Alles andere geht trotzdem. Du kannst ihn mit dieser Einrichtung nachholen."));
         if (_wantCable) Tip(T("PC neu starten"), T("VB-CABLE geht erst nach einem Neustart vom PC."));
         Buttons(T("Schließen"));

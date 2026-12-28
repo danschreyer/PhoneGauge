@@ -807,5 +807,17 @@
 "Name vom Haustier": "Pet name",
 "Leerzeichen": "Space",
 "Leeren": "Clear",
-"Tastenkürzel übernommen.": "Shortcut saved."
+"Tastenkürzel übernommen.": "Shortcut saved.",
+"Alles": "Everything",
+"Nur Spiele": "Games only",
+"Zeit je Programm": "Time per program",
+"Zeitraum": "Period",
+"Verlauf ansehen": "Show history",
+"Gezählt wird das Programm, das gerade vorne ist, solange du am PC bist. Spiele zählen immer, wenn sie laufen. Andere Programme zählt der PC erst seit Version 3.2 mit.": "It counts the program in front while you are at the PC. Games always count while they run. Other programs have only been counted since version 3.2.",
+"Handy schonen": "Go easy on the phone",
+"Mit „An“ gibt es viel weniger Bewegung und kein Feuer. Das ist gut für alte Handys und den Akku.": "When on, there is much less motion and no fire. Good for old phones and for the battery.",
+" Am PC braucht die Anzeige gerade ": " On the PC, the display is currently using ",
+" % vom Prozessor": " % of the processor",
+" MB Speicher": " MB of memory",
+" und ": " and "
 }

@@ -1,6 +1,6 @@
 /* ========== Tanzende Balken und Pegel ========== */
 var VZ=[],VT=[],vraf=0,vmode=0,vat=0,vthen=0,vhalf=false;
-function vizWant(d){var on=!offline&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'?2:!sheet&&on&&page===0&&CFG.song&&CFG.viz?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
+function vizWant(d){var on=!offline&&!CFG.eco&&d.media&&d.media.playing&&!full,m=sheet&&sheet.k==='music'&&!CFG.eco?2:!sheet&&on&&page===0&&CFG.song&&CFG.viz?1:0,now=Date.now();if(offline||full)m=0;if(m!==vmode||m&&now-vat>12000){vmode=m;vat=now;send('viz '+m)}if(!m){VT=[]}}
 function viz(v){VT=v;petBeat(v);if(!vraf){vthen=0;vraf=requestAnimationFrame(vizDraw)}}
 function vizDraw(now){var c=sheet?$('mviz'):page===0?$('sviz'):null;if(!c||offline||full){vraf=0;VZ=[];return}vraf=requestAnimationFrame(vizDraw);vhalf=!vhalf;if(vhalf)return;
  var dt=vthen?Math.min(.1,(now-vthen)/1000):.03,n=16,sum=0,x=fit(c),i;vthen=now;if(!x)return;var w=x.w/n,g=x.createLinearGradient(0,0,0,x.h),a=accent();g.addColorStop(0,rgba(a,.95));g.addColorStop(1,rgba(a,.35));x.fillStyle=g;

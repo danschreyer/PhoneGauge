@@ -10,11 +10,11 @@ function film(kind,h,s,done){
  showFull(kind,kText(h,s,kind==='start'?1300:1250),'kino');c=$('kc');W=c.width=960;H=c.height=Math.round(960*window.innerHeight/window.innerWidth);x=c.getContext('2d');x.lineCap='round';x.fillRect(0,0,W,H);
  for(i=0;i<170;i++)st.push({a:Math.random()*6.283,r:Math.random(),v:.35+Math.random()*.9,k:i%5===0?'255,255,255':cols[i%3],w:.7+Math.random()*1.9});
  for(i=0;i<70;i++)sp.push({a:Math.random()*6.283,v:.4+Math.random(),k:i%3?cols[i%3]:'255,255,255',o:Math.random()});
- var me=KI={kind:kind,c:c,x:x,W:W,H:H,R:Math.sqrt(W*W+H*H)/2,cols:cols,st:st,sp:sp,t:0,then:0,slow:0,n:st.length,done:done};
+ var me=KI={kind:kind,c:c,x:x,W:W,H:H,R:Math.sqrt(W*W+H*H)/2,cols:cols,st:st,sp:sp,t:0,then:0,slow:0,n:CFG.eco?60:st.length,done:done};
  if(kind==='start'){$('view').className='';setTimeout(function(){if(KI===me){$('view').className='auf';setTimeout(function(){$('view').className=''},1500)}},3700)}
- requestAnimationFrame(function run(now){if(KI!==me)return;if(!me.then)me.then=now;var dt=Math.min(100,now-me.then);me.then=now;me.t+=dt;
+ requestAnimationFrame(function run(now){if(KI!==me)return;if(!me.then)me.then=now;if(CFG.eco&&now-me.then<45){requestAnimationFrame(run);return}var dt=Math.min(100,now-me.then);me.then=now;me.t+=dt;
   // Kommt das Handy nicht mit, fliegen weniger Sterne. Die Dauer bleibt gleich.
-  if(dt>42&&++me.slow%8===0&&me.n>50)me.n-=30;
+  if(dt>42&&!CFG.eco&&++me.slow%8===0&&me.n>50)me.n-=30;
   if(me.t>=KLEN[kind]){KI=null;me.done();return}kDraw(me,dt/1000);requestAnimationFrame(run)})}
 function kGlow(x,X,Y,r,k,a){if(r<1||a<=0)return;var g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,'rgba('+k+','+a+')');g.addColorStop(.4,'rgba('+k+','+a*.35+')');g.addColorStop(1,'rgba('+k+',0)');x.fillStyle=g;x.fillRect(X-r,Y-r,2*r,2*r)}
 // Der Strahl: w ist die halbe Breite als Anteil vom Bildschirm, a die Helligkeit.

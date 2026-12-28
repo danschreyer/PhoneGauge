@@ -36,6 +36,11 @@ sealed class Config
     /// <summary>Nur dieses Handy wird angesprochen. Leer: noch nicht gewählt.</summary>
     public string serial { get; set; } = "";
     public string model { get; set; } = "";
+    /// <summary>Das Handy ist nur für die Anzeige da. Sonst ist es ein normales Handy, dem sich die Anzeige nicht aufdrängen darf.</summary>
+    public bool only { get; set; } = true;
+    /// <summary>1: Handy schonen, 0: volle Anzeige. Der Zeitpunkt der Wahl sagt dem Handy, ob sie neu ist, denn dort lässt sie sich auch ändern.</summary>
+    public int eco { get; set; }
+    public long ecot { get; set; }
     /// <summary>So war das Handy vorher eingestellt, für das Entfernen.</summary>
     public Dictionary<string, string> before { get; set; } = [];
 
@@ -60,5 +65,5 @@ sealed class Config
     }
 
     /// <summary>Kommt beim Verbinden ans Handy.</summary>
-    public string Hello() => JsonSerializer.Serialize(new { lang, name });
+    public string Hello() => JsonSerializer.Serialize(new { lang, name, eco, ecot, daily = !only });
 }

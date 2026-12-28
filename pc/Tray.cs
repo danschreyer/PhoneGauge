@@ -22,7 +22,7 @@ sealed class TrayContext : ApplicationContext
     volatile LampForm? _lampForm;
     static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol"];
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
-    readonly string _token = LoadToken();
+    readonly string _token = LoadToken(); readonly WakeRule _rule = new();
     volatile bool _asleep, _paused, _quit, _wantReport;
     readonly AutoResetEvent _tick = new(false);
 
@@ -32,8 +32,8 @@ sealed class TrayContext : ApplicationContext
         _phoneMic.Connected = () => _server.HasClient; _phoneMic.Ask = on => _server.Reply('U', on ? "1" : "0"); _server.OnAudio = _phoneMic.Feed;
         _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
-        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); };
-        _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); };
+        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); };
+        _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); else _rule.Fresh(); };
         _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = T("PC-Anzeige"), ContextMenuStrip = new ContextMenuStrip(), Visible = true };
         Menu();
         SystemEvents.PowerModeChanged += OnPower;
@@ -54,7 +54,7 @@ sealed class TrayContext : ApplicationContext
         mics.DropDownOpening += (_, _) => FillMics(mics);
         var langs = new ToolStripMenuItem(Code == "en" ? "Language" : T("Sprache") + " (Language)");
         foreach (var (code, name) in Lang.All) langs.DropDownItems.Add(new ToolStripMenuItem(name, null, (_, _) => Speak(code)) { Checked = code == Code });
-        items.AddRange([_status, new ToolStripSeparator(), _pause, mics, langs,
+        items.AddRange([_status, new ToolStripSeparator(), new ToolStripMenuItem(T("Am Handy zeigen"), null, (_, _) => { _pause.Checked = false; _rule.Fresh(); }), _pause, mics, langs,
             new ToolStripMenuItem(T("Lampen verbinden …"), null, (_, _) => Lamps()),
             new ToolStripMenuItem(T("Einrichtung öffnen …"), null, (_, _) => Process.Start(Environment.ProcessPath!, "--setup")),
             new ToolStripSeparator(),
@@ -221,10 +221,10 @@ sealed class TrayContext : ApplicationContext
             // Die Extras dürfen ausfallen, ohne die Anzeige aufzuhalten.
             try
             {
-                var t = DateTime.Now; var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
+                var t = DateTime.Now; var front = Deck.Front(); var (dn, up) = net.Net(); int idle = Extras.Idle(); double w = Watt(cpu, gpu);
                 if (Environment.TickCount64 >= nextHung) { nextHung = Environment.TickCount64 + 3000; hung = Extras.HungApps(); }
-                _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps)); lastAdd = t;
-                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, Deck.Front(), bat, _desk.VoiceKind, _desk.Heard, _desk.Self);
+                _diary.Add(t, lastAdd == default ? 0 : (t - lastAdd).TotalSeconds, new Sample(cpu?.load, cpu?.temp, gpu?.load, gpu?.temp, w, dn, up, idle < 300, fps, front)); lastAdd = t;
+                extra = new Extra(idle, net.Down, net.Up, net.Ping, w, _diary.Today(t), hung, s.BrowserParts, _diary.Report, front, bat, _desk.VoiceKind, _desk.Heard, _desk.Self, s.Own);
             }
             catch (Exception e) { if (e.Message != lastExtra) Log.Write("Extras: " + e); lastExtra = e.Message; }
         }
@@ -268,22 +268,23 @@ sealed class TrayContext : ApplicationContext
     void PhoneLoop()
     {
         string last = "";
-        long lostSince = 0;
+        long linked = 0;
         while (!_quit)
         {
             string text;
             if (_asleep || _paused) text = _paused ? T("Pausiert") : T("PC schläft");
-            else if (_server.HasClient) { text = T("Handy verbunden"); lostSince = 0; }
+            else if (_server.HasClient) { text = T("Handy verbunden"); linked = Environment.TickCount64; }
             else
             {
                 var state = _phone.Find();
                 text = SetupForm.Describe(state);
                 if (state == PhoneState.Ready && !_asleep && !_paused)
                 {
-                    // Nach einem Weckversuch braucht die App ein paar Sekunden, bis sie sich meldet.
-                    if (Environment.TickCount64 - lostSince > 8000) { lostSince = Environment.TickCount64; _phone.Wake(_token); }
-                    text = T("Handy wird geweckt");
+                    bool only = Config.Now.only; long now = Environment.TickCount64; text = T("Handy wird geweckt");
+                    if (_rule.Resting(only)) { text = T("Am Handy ist die Anzeige gerade zu"); if (now - linked > 30_000) { linked = now; _phone.Link(); } }
+                    else if (_rule.Now(only, now)) { if (_phone.InCall()) { _rule.Later(); text = T("Am Handy wird telefoniert"); } else _phone.Wake(_token); }
                 }
+                else if (state != PhoneState.Ready) _rule.Gone();
             }
             if (text != last) { last = text; Log.Write(text); _ui.Post(_ => { _status.Text = text; _icon.Text = T("PC-Anzeige") + ": " + text; }, null); }
             Thread.Sleep(2000);
@@ -294,12 +295,12 @@ sealed class TrayContext : ApplicationContext
     /// Trennt nur die Verbindung. Das Handy spielt dann seinen Abschied ab und macht danach von selbst dunkel.
     /// Erst wenn der sicher vorbei ist, schaltet der PC den Bildschirm ganz aus, falls er noch wach ist.
     /// </summary>
-    void ScreenOff() { _server.DropAll(); _ = Task.Delay(8000).ContinueWith(_ => { if (_paused && !_quit) _phone.Sleep(); }); }
+    void ScreenOff() { _server.DropAll(); _ = Task.Delay(8000).ContinueWith(_ => { if (_paused && !_quit && Config.Now.only) _phone.Sleep(); }); }
 
     void OnPower(object _, PowerModeChangedEventArgs e)
     {
         if (e.Mode == PowerModes.Suspend) { _asleep = true; ScreenOff(); }
-        else if (e.Mode == PowerModes.Resume) _asleep = false;
+        else if (e.Mode == PowerModes.Resume) { _rule.Fresh(); _asleep = false; }
     }
 
     void OnEnding(object _, SessionEndingEventArgs e)

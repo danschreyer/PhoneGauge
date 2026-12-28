@@ -16,7 +16,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83},ram:{c:VIOL,style:'ring',sub:'ru'},vram:{c:ORNG,style:'ring',sub:'gv'}},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],off:{},seen:''}}
+ look:{theme:'schwarz',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],gall:0,eco:0,ecot:0,off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -26,8 +26,9 @@ function save(){var s=JSON.stringify(CFG);try{if(window.A5&&A5.save)A5.save(s);e
 
 /* ---------- Weiche Bewegung: Werte laufen über eine gedämpfte Feder ---------- */
 var S={},raf=0,then=0,last=null,offline=true;
+// Beim Schonen springen die Werte, statt weich zu laufen. Dann zeichnet das Handy einmal je Sekunde statt sechzigmal.
 function glide(id,v,draw){var o=S[id];if(!has(v)){delete S[id];draw(null);return}
- if(!o){S[id]={x:v,v:0,to:v,draw:draw};draw(v);return}
+ if(!o||CFG.eco){S[id]={x:v,v:0,to:v,draw:draw};draw(v);return}
  o.to=v;o.draw=draw;if(!raf){then=0;raf=requestAnimationFrame(tick)}}
 function tick(now){var dt=then?Math.min(.05,(now-then)/1000):.016,busy=false,w=4,k;then=now;
  for(k in S){var o=S[k],d=o.to-o.x;if(d===0&&o.v===0)continue;
@@ -109,8 +110,8 @@ function feed(s,hz){if(!s){newest=null;return}inGame=!!s.g;
 // Steht das Bild, zeigt die Kachel gedämpft, wie oft die Grafikkarte dasselbe Bild an den Monitor schickt.
 function calmText(d){var e=$('fpsb');if(!e||!d)return;var st=still&&d.shown;e.className='big num'+(st?' still':'');txt($('fpsu'),st&&has(d.hz)?' Hz':'');txt($('fpsg'),st?'Bild steht still':d.fps?esc(d.fps.game):d.shown?'':'wartet auf Werte')}
 function live(now){var c=$('live');if(newest===null||offline||page!==0||!c||sheet){lraf=0;head=null;return}
- lraf=requestAnimationFrame(live);half=!half;if(half)return; // 30 Bilder pro Sekunde reichen und halten das Handy kühl
- var o=CFG.tile.fps,SPAN=o.span*4,dt=lt?Math.min(.1,(now-lt)/1000):0,gap=newest-5-head;lt=now;
+ lraf=requestAnimationFrame(live);half=!half;if(half||CFG.eco&&now-lt<240)return; // 30 Bilder pro Sekunde reichen und halten das Handy kühl
+ var o=CFG.tile.fps,SPAN=o.span*4,dt=lt?Math.min(CFG.eco?.5:.1,(now-lt)/1000):0,gap=newest-5-head;lt=now;
  if(Math.abs(gap)>14)head=newest-5;else head+=dt*4*Math.max(0,Math.min(2,1+gap*.08));
  if(head>newest)head=newest;top+=(topTo-top)*Math.min(1,dt*3);
  var h=Math.floor(head),k,v,lc=tint(o.c);
@@ -248,7 +249,7 @@ function zoomDraw(){if(!V||!$('zc'))return;var m=M[V.id],end=hsec-V.back,a=0,n=0
  txt($('zst'),n?'<span>Schnitt <b>'+num(a/n,m.d)+'</b></span><span>von <b>'+num(lo,m.d)+'</b> bis <b>'+num(hi,m.d)+'</b> '+m.u+'</span>'+(V.back>1?'<span style="color:var(--warn)">angehalten</span>':''):'Noch keine Werte');
  RNG.forEach(function(r){$('r'+r[0]).className=Math.abs(V.span-r[0])<r[0]*.02?'on':''});
  chart($('zc'),{ids:[V.id],cols:[col(m.g)],span:V.span,back:V.back,cur:V.cur,axis:1,fill:1,right:1.6})}
-var srun=0,stick=0;function spin(){if(srun)return;srun=1;(function f(now){if(!sheet||sheet.k!=='detail'){srun=0;return}requestAnimationFrame(f);if(!now||now-stick<(V.span>900?400:V.span>300?120:45)&&!V.dirty)return;stick=now;V.dirty=false;zoomDraw()})()}
+var srun=0,stick=0;function spin(){if(srun)return;srun=1;(function f(now){if(!sheet||sheet.k!=='detail'){srun=0;return}requestAnimationFrame(f);if(!now||now-stick<(V.span>900?400:V.span>300?120:45)*(CFG.eco?5:1)&&!V.dirty)return;stick=now;V.dirty=false;zoomDraw()})()}
 function kvr(n,id){return '<div class="row"><span class="n">'+n+'</span><span class="v" id="'+id+'"></span></div>'}
 var SIDE={
  fps:{build:function(){return '<h2>Genauer</h2><div class="rows">'+kvr('Monitor höchstens','v0')+kvr('Spiel','v1')+kvr('Schnitt, 1 Minute','v2')+kvr('Langsamste 1 %','v3')+kvr('Ruckler, 1 Minute','v4')+kvr('Was bremst','v6')+'</div><div class="hint" id="v5"></div>'},
@@ -311,7 +312,7 @@ function opt(t,a,id,on,cls){return '<div class="opt'+(on?' on':'')+(cls||'')+'" 
 function pick(path,vals,cur){return vals.map(function(v){return opt(v[1],'set:'+path+'='+v[0],'',String(cur)===String(v[0]))}).join('')}
 function colors(t){return COLORS.map(function(c){return '<div class="sw'+(CFG.tile[t].c===c?' on':'')+'" style="background:'+c+'" data-tap="set:tile.'+t+'.c='+c+'"></div>'}).join('')}
 function put(s){touched=Date.now();var i=s.indexOf('='),p=s.slice(0,i).split('.'),v=s.slice(i+1),o=CFG,k;for(i=0;i<p.length-1;i++)o=o[p[i]];k=p[p.length-1];o[k]=/^-?\d+$/.test(v)?+v:v;if(p[0]==='nt'){send('notify '+(CFG.nt.on?1:0));if(p[1]==='on'&&sheet&&sheet.k==='msgs'){MS=undefined;send('toasts')}msgDraw();badge()}if(p[0]==='lamp')lampDraw();if(p[0]==='autopause')send('autopause '+(CFG.autopause?1:0));changed()}
-function changed(){save();buildHome();buildPages();if(pop)pop();if(last){if(sheet){if(sheet.k==='detail'){$('side').innerHTML='';sheet.ready()}sheet.draw(last)}render(last)}}
+function changed(){save();ecoSet();buildHome();buildPages();if(pop)pop();if(last){if(sheet){if(sheet.k==='detail'){$('side').innerHTML='';sheet.ready()}sheet.draw(last)}render(last)}}
 function look(t){var o=CFG.tile[t],h='';if(!o)return '';if(o.style)h+=set('Aussehen',pick('tile.'+t+'.style',[['ring','Kreis'],['line','Zahl mit Verlauf']],o.style));
  if(SUBS[t])h+=set('Darunter steht',pick('tile.'+t+'.sub',SUBS[t].filter(function(m){return M[m].h||m===o.sub}).map(function(m){return[m,m==='ru'||m==='gv'?'Belegter Speicher':M[m].n]}),o.sub));
  if(t==='fps')h+=set('Zahl wechselt',pick('tile.fps.every',[[1,'jede Sekunde'],[2,'alle 2'],[3,'alle 3'],[5,'alle 5 Sekunden']],o.every))+set('Graph zeigt',pick('tile.fps.span',[[10,'10 Sekunden'],[20,'20 Sekunden'],[30,'30 Sekunden'],[60,'1 Minute']],o.span));

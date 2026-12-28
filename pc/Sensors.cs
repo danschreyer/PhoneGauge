@@ -20,6 +20,9 @@ sealed class Sensors : IDisposable
     public int BrowserParts { get; private set; }
     static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "firefox", "opera", "brave", "vivaldi" };
     public Top[] TopMemory { get; private set; } = [];
+    /// <summary>Eigener Verbrauch, über rund eine Minute geglättet.</summary>
+    public Own? Own { get; private set; }
+    double _own = -1;
 
     public void Open()
     {
@@ -165,17 +168,23 @@ sealed class Sensors : IDisposable
         if (secs is > 0 and < 3) return _top;
         var cur = new Dictionary<int, long>();
         var sums = new Dictionary<string, (double cpu, double mem, int pid)>();
-        int tabs = 0;
+        int tabs = 0; long mine = 0; double load = 0;
         foreach (var p in Tasks.All())
         {
             if (p.Pid is 0 or 4) continue;
             if (Browsers.Contains(p.Name)) tabs++;
             cur[p.Pid] = p.Cpu;
             double cpu = secs > 0 && _lastCpu.TryGetValue(p.Pid, out long old) && p.Cpu > old ? (p.Cpu - old) / 1e7 / secs / Environment.ProcessorCount * 100 : 0;
+            // Derselbe Speicherwert wie im Task-Manager
+            if (p.Name is "A5Monitor" or "PresentMon" or "adb") { mine += p.Private; load += cpu; }
             var s = sums.GetValueOrDefault(p.Name);
             sums[p.Name] = (s.cpu + cpu, s.mem + p.Memory / 1073741824d, p.Pid);
         }
         BrowserParts = tabs;
+        if (secs > 0)
+        {
+            _own = _own < 0 ? load : _own + (load - _own) * Math.Min(1, secs / 60); Own = new Own(Math.Round(_own, 2), (int)(mine / 1048576));
+        }
         _lastCpu = cur; _lastTop = now;
         // Erst nach CPU, bei Gleichstand (fast nichts los) nach Speicher.
         TopMemory = Name(sums.OrderByDescending(x => x.Value.mem));

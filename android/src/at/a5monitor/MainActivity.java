@@ -24,6 +24,7 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -34,17 +35,23 @@ import java.util.Locale;
 /** Zeigt die PC-Werte. Verbunden wird nur, solange die App sichtbar ist; danach ruht alles und braucht keinen Akku. */
 public class MainActivity extends Activity implements Link.Listener {
     private static final int ALWAYS = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-            | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
             | WindowManager.LayoutParams.FLAG_FULLSCREEN;
     private static final int ONLINE = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
 
     private WebView web;
     private boolean pageReady, isOnline, awake, ringing, relink;
+    /** Das Handy wird auch sonst benutzt. Dann bleibt die Sperre in Ruhe, und ohne PC macht die App Platz, statt schwarz zu werden. */
+    private boolean daily;
     private String lang = "de", hello;
     private final Handler later = new Handler();
     /** Spätestens dann darf der Bildschirm ohne PC ausgehen, auch wenn die Seite sich nicht meldet. */
     private final Runnable dim = new Runnable() { @Override public void run() { dim(); } };
+    private final Runnable noPc = new Runnable() { @Override public void run() {
+        if (isOnline || !daily || ringing) return;
+        Toast.makeText(MainActivity.this, lang.equals("de") ? "Kein PC verbunden. Steck das Kabel an und schalte den PC ein." : "No PC connected. Plug in the cable and turn on the PC.", Toast.LENGTH_LONG).show();
+        moveTaskToBack(true);
+    } };
     private TextToSpeech voice;
     private float room = -1, shownLight = -1;
     private volatile Link link;
@@ -63,6 +70,7 @@ public class MainActivity extends Activity implements Link.Listener {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(ALWAYS | ONLINE);
+        setDaily(getPreferences(MODE_PRIVATE).getBoolean("daily", false));
         saveToken(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
@@ -94,7 +102,9 @@ public class MainActivity extends Activity implements Link.Listener {
     /** Der PC schickt beim Verbinden Sprache und Namen aus der Einrichtung. */
     private void welcome(String json) {
         try {
-            String l = new JSONObject(json).optString("lang", lang);
+            JSONObject o = new JSONObject(json);
+            String l = o.optString("lang", lang);
+            if (o.optBoolean("daily", false) != daily) { setDaily(!daily); getPreferences(MODE_PRIVATE).edit().putBoolean("daily", daily).apply(); }
             hello = "onLine('Z'," + json + ")";
             if (!l.equals(lang) && (l.equals("de") || l.equals("en"))) {
                 lang = l;
@@ -106,12 +116,19 @@ public class MainActivity extends Activity implements Link.Listener {
         } catch (JSONException ignored) { }
     }
 
+    private void setDaily(boolean on) {
+        daily = on;
+        int f = WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD;
+        if (on) getWindow().clearFlags(f); else getWindow().addFlags(f);
+    }
+
     private void dim() {
         later.removeCallbacks(dim);
         if (isOnline) return;
         awake = false;
         applyLight();
         if (!ringing) getWindow().clearFlags(ONLINE);
+        if (daily && !ringing) moveTaskToBack(true);
     }
 
     /** Der Wecker hat die App geöffnet: Bildschirm an, auch wenn der PC aus ist. */
@@ -143,12 +160,19 @@ public class MainActivity extends Activity implements Link.Listener {
     @Override protected void onStart() {
         super.onStart();
         registerReceiver(battery, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        web.resumeTimers();
+        web.onResume();
         startLink();
         watchLight();
+        if (daily) { isOnline = false; later.postDelayed(noPc, 4000); }
     }
 
     @Override protected void onStop() {
+        later.removeCallbacks(noPc);
         stopLink();
+        // Unsichtbar rechnet die Seite nichts, das spart Akku. Der Wecker kommt von Android und öffnet die App selbst.
+        web.onPause();
+        web.pauseTimers();
         sensors().unregisterListener(light);
         unregisterReceiver(battery);
         super.onStop();
@@ -160,7 +184,7 @@ public class MainActivity extends Activity implements Link.Listener {
     private void mic(boolean on) {
         if (mic != null) { mic.close(); mic = null; }
         if (!on) return;
-        mic = new Mic("127.0.0.1", 47800, token(), new Runnable() { @Override public void run() { Link l = link; if (l != null) l.send("micfail"); } });
+        mic = new Mic("127.0.0.1", 47800, token(), new Runnable() { @Override public void run() { Link l = link; if (l != null) l.send("micfail"); } }, (AudioManager) getSystemService(AUDIO_SERVICE));
         mic.start();
     }
 
@@ -173,9 +197,9 @@ public class MainActivity extends Activity implements Link.Listener {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override public void onBackPressed() { }
+    @Override public void onBackPressed() { if (daily) moveTaskToBack(true); }
 
-    @Override protected void onDestroy() { endVoice(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { later.removeCallbacksAndMessages(null); endVoice(); web.destroy(); super.onDestroy(); }
 
     private static final int BY_ROOM = -2;
     private int wish() { return getPreferences(MODE_PRIVATE).getInt("bright", -1); }
@@ -209,7 +233,7 @@ public class MainActivity extends Activity implements Link.Listener {
 
     private void applyLight() {
         WindowManager.LayoutParams p = getWindow().getAttributes();
-        p.screenBrightness = ringing ? 1f : awake ? brightness() : 0f;
+        p.screenBrightness = ringing ? 1f : awake || daily ? brightness() : 0f;
         shownLight = roomLight();
         getWindow().setAttributes(p);
     }
@@ -217,7 +241,9 @@ public class MainActivity extends Activity implements Link.Listener {
     private void endRing() {
         ringing = false;
         applyLight();
-        if (!isOnline) getWindow().clearFlags(ONLINE);
+        if (isOnline) return;
+        getWindow().clearFlags(ONLINE);
+        if (daily) moveTaskToBack(true);
     }
 
     private void speak(final String text) {
@@ -246,6 +272,7 @@ public class MainActivity extends Activity implements Link.Listener {
             if (from != link) return;
             isOnline = online;
             later.removeCallbacks(dim);
+            later.removeCallbacks(noPc);
             if (online) { awake = true; applyLight(); getWindow().addFlags(ONLINE); return; }
             mic(false);
             // Die Seite spielt noch den Abschied und meldet sich danach mit gone(). Erst dann geht der Bildschirm aus.

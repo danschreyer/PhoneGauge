@@ -28,11 +28,12 @@ static class Program { public static string InstallDir = "x"; public static stri
   p = new AutoPause(); Ok(p.Tick(false, true) == null && p.Tick(false, false) == null && p.Tick(false, false) == null, "startet nie von allein"); }
 static void DiaryTest() {
   string f = Path.Combine(Path.GetTempPath(), "tagebuch-" + Guid.NewGuid() + ".json"); var d = new Diary(f); var t = new DateTime(2026, 12, 26, 23, 50, 0); var fps = new Fps(60, 58, 40, 2, "Spiel", 1, "AAAA0001");
-  for (int i = 0; i < 1200; i++) { d.Add(t, 1, new Sample(50, 60, 90, 70 + (i == 700 ? 9 : 0), 120, 1000, 10, i % 2 == 0, i is >= 300 and < 1000 ? fps : null)); t = t.AddSeconds(1); }
+  for (int i = 0; i < 1200; i++) { d.Add(t, 1, new Sample(50, 60, 90, 70 + (i == 700 ? 9 : 0), 120, 1000, 10, i % 2 == 0, i is >= 300 and < 1000 ? fps : null, i < 200 ? new App("BBBB0001", "Browser") : new App("AAAA0001", "Spiel"))); t = t.AddSeconds(1); }
   var a = d.Today(new DateTime(2026, 12, 26)); var b = d.Today(new DateTime(2026, 12, 27)); Ok(a.on == 600 && b.on == 600, "Tage trennen sich um Mitternacht"); Ok(a.wh == 20 && a.dn == 600000, "Strom und Daten je Tag"); Ok(a.act == 450, "im Spiel zählt man immer als da " + a.act);
   var r = d.Report; Ok(r is { n: "Spiel", avg: 60, low: 40, gt: 79 } && Math.Abs(r.mins - 11.7) < .1 && r.stut == 22, "Bericht nach dem Spiel " + r);
   d.Add(t, 7200, new Sample(1, 1, 1, 1, 100, 0, 0, true, null)); Ok(d.Today(t).on == 600, "Schlaf zählt nicht"); d.Close();
   var j = JsonDocument.Parse(new Diary(f).Json(t)).RootElement; Ok(j.GetProperty("rec").GetProperty("gt").GetProperty("v").GetDouble() == 79 && j.GetProperty("days").GetProperty("2026-12-27").GetProperty("g").GetProperty("AAAA0001").GetDouble() == 400, "übersteht einen Neustart");
+  var p26 = j.GetProperty("days").GetProperty("2026-12-26").GetProperty("p"); Ok(p26.GetProperty("BBBB0001").GetDouble() == 100 && p26.GetProperty("AAAA0001").GetDouble() == 50 && j.GetProperty("apps").GetProperty("BBBB0001").GetString() == "Browser" && !j.GetProperty("names").TryGetProperty("BBBB0001", out _), "Zeit je Programm, nur solange jemand da ist, das laufende Spiel nicht doppelt " + p26);
   File.WriteAllText(f, "kaputt"); Ok(new Diary(f).Today(t).on is > 530 and <= 600, "kaputte Datei: die vorige gilt, höchstens eine Minute fehlt"); }
 static void MixerTest() {
   string f = Path.Combine(DataDir, "mix.json"); var o = new Out("kopfhörer", -12); var o2 = new Out("boxen", -6); IOutput? Find(string id) => id == o.Id ? o : id == o2.Id ? o2 : null;
@@ -97,6 +98,11 @@ static void MixerTest() {
   Config.Now.serial = "PIX"; File.WriteAllText(devs, "A5\tdevice\n"); Ok(new Phone(adbsh).Find() == PhoneState.OtherPhone, "A5 zählt nicht, wenn ein anderes gewählt ist");
   File.WriteAllText(devs, "PIX\tdevice\n"); ph = new Phone(adbsh); ph.Find(); ph.Prepare(true); Ok(Config.Now.before.Count == 2 && Config.Now.before["stay_on_while_plugged_in"] == "3" && Config.Now.before["lock"] == "false", "alte Handy-Einstellungen gemerkt");
   File.Delete(seen); ph.Uninstall(); var log = File.ReadAllText(seen); Ok(log.Contains("stay_on_while_plugged_in 3") && log.Contains("screen_off_timeout 30000") && log.Contains("set-disabled false"), "und beim Entfernen zurückgestellt");
+  // Vom reinen Anzeige-Handy zum normalen Handy
+  Config.Now.only = true; ph.Prepare(true); File.Delete(seen); ph.Prepare(false); log = File.ReadAllText(seen); Ok(log.Contains("stay_on_while_plugged_in 3") && log.Contains("set-disabled false") && !log.Contains("set-disabled true") && Config.Now.before.Count == 0, "normales Handy bekommt seine Einstellungen zurück");
+  File.Delete(seen); Config.Now.only = false; ph.Uninstall(); Ok(!File.ReadAllText(seen).Contains("settings put"), "und beim Entfernen bleibt es unberührt"); Config.Now.only = true;
+  var ru = new WakeRule(); Ok(ru.Now(false, 100_000) && !ru.Now(false, 103_000) && ru.Now(false, 109_000), "PC-Start holt die Anzeige"); ru.Connected(); Ok(!ru.Now(false, 200_000) && ru.Resting(false), "wer die Anzeige verlässt, wird in Ruhe gelassen"); Ok(ru.Now(true, 300_000) && ru.Now(true, 309_000), "ein reines Anzeige-Handy kommt immer wieder");
+  ru.Connected(); ru.Gone(); Ok(!ru.Now(false, 400_000), "ein Aussetzer zählt nicht als Abstecken"); ru.Gone(); ru.Gone(); Ok(ru.Now(false, 500_000), "neu angesteckt"); ru.Later(); Ok(ru.Now(false, 510_000) && ru.Now(false, 520_000) && ru.Now(false, 530_000) && !ru.Now(false, 540_000), "höchstens drei Versuche"); ru.Fresh(); Ok(ru.Now(false, 541_000), "am PC gewünscht");
   File.Delete(seen); File.WriteAllText(devs, ""); // Sprache
   var day = new DateTime(2026, 12, 26); Lang.Use("de"); Ok(T("Handy verbunden") == "Handy verbunden" && Lang.Date(day).StartsWith("Sa"), "Deutsch " + Lang.Date(day)); Lang.Use("en"); Ok(T("Handy verbunden") == "Phone connected" && T("wird geladen, {0} %", 5) == "loading, 5 %" && Lang.Date(day) == "Sat, Dec 26", "Englisch " + Lang.Date(day)); Lang.Use("xx"); Ok(Lang.Code == "en", "unbekannte Sprache wird Englisch"); Lang.Use("de");
   // Claude: nur die eigene Statuszeile verschwindet

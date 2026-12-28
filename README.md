@@ -30,6 +30,8 @@ Du brauchst Windows 10 oder 11 (64 Bit), ein Handy ab Android 5 und ein USB-Kabe
 2. Windows meldet „Der Computer wurde durch Windows geschützt“, weil die Datei nicht mit einem gekauften Zertifikat unterschrieben ist. Auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.
 3. Sprache wählen und den Schritten folgen. Das Setup zeigt mit Bildern, wie man am Handy das USB-Debugging einschaltet, und lädt die nötigen Treiber bei den Herstellern.
 
+Das Handy darf auch dein normales sein. Lass dann in der Einrichtung den Haken bei „Das Handy ist nur noch für die Anzeige da“ weg. Wer die Anzeige verlässt, hat bis zum nächsten Anstecken oder PC-Start seine Ruhe.
+
 Danach startet PhoneGauge bei jeder Anmeldung in Windows von selbst. Entfernen geht in Windows unter „Installierte Apps“ oder über das Symbol neben der Uhr.
 
 Entwickelt wurde es für ein Samsung Galaxy A5 (2017). Auf anderen Handys ist es noch nicht ausprobiert. Wenn etwas nicht klappt, schreib es bitte unter [Issues](https://github.com/danschreyer/PhoneGauge/issues).
