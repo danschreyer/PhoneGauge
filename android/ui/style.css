@@ -124,7 +124,7 @@ svg{display:block}
 #pop.in{opacity:1}
 #pbox{width:78rem;max-height:52rem;background:var(--pop);border-radius:2.4rem;padding:1.4rem 2.2rem 1.8rem;transform:translateY(3rem) scale(.96);transition:transform .3s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column}
 #pop.in #pbox{transform:none}
-#pbox .head h1{margin-left:0;flex:1}#pbox .scroll{flex:1;min-height:0}
+#pbox .head h1{margin-left:.4rem;flex:1;overflow:hidden;text-overflow:ellipsis}#pbox .head .ib{flex:none}#pbox .scroll{flex:1;min-height:0}
 .set{display:flex;align-items:center;min-height:6rem;border-top:.1rem solid var(--line)}
 .set:first-child{border:0}.set .l{width:23rem;color:var(--ink2);font-size:1.9rem;flex:none;padding-right:1rem}
 .set .o{display:flex;flex-wrap:wrap;flex:1;padding:.4rem 0;align-items:center}

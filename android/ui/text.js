@@ -1,6 +1,6 @@
 // Sammelt die deutschen Texte der Handy-Seite und setzt eine andere Sprache ein. Aufruf: node text.js <sprache> (liest sprachen/<sprache>.json) oder node text.js liste
 var fs=require('fs'),a=require(process.env.ACORN||'acorn'),P=__dirname+'/';
-var F=['app','extra','musik','mehr','stimme','pixel','wasser','kino','start'],KURZ=/^(So|Mo|Di|Mi|Do|Fr|Sa| T )$/;
+var F=['app','extra','musik','mehr','stimme','pixel','wasser','tasta','kino','start'],KURZ=/^(So|Mo|Di|Mi|Do|Fr|Sa| T )$/;
 // Kleingeschriebene Wörter erkennt die Regel unten nicht sicher, manche sind auch Kürzel im Programm. Diese hier sind Texte.
 var KLEIN=["letzte ", " U/min", "steht gerade", " GB frei", " GB eingebaut", " GB insgesamt", "alle 2", "alle 3", "PC an", " heute.", " zeigen", " GB frei.", "keins angeschlossen", "alle aus", "Am PC verbinden", "nicht erreichbar", "spielt mit", "plaudert mit", "arbeitet mit", "Na, trocken?", "angehalten", "keins", "Am PC", "An", "steht"];
 function text(w){return KURZ.test(w)||KLEIN.indexOf(w)>=0||/[A-Za-zÄÖÜäöüß]{2,}/.test(w)&&(/[ÄÖÜäöüß„]/.test(w)||/(^|[^A-Za-z])[A-ZÄÖÜ][a-zäöüß]{2,}/.test(w)||/ [a-z]{2,} /.test(w)||/^ ?(von|leer|aus|an|nie|oder|und|je|bis|vor) ?$/.test(w))}

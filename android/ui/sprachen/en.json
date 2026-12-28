@@ -799,5 +799,13 @@
 "keins": "none",
 "Am PC": "On the PC",
 "An": "On",
-"steht": "stopped"
+"steht": "stopped",
+"qwertzuiopü": "qwertyuiop",
+"asdfghjklöä": "asdfghjkl",
+"yxcvbnmß": "zxcvbnm",
+"Name der Taste": "Button name",
+"Name vom Haustier": "Pet name",
+"Leerzeichen": "Space",
+"Leeren": "Clear",
+"Tastenkürzel übernommen.": "Shortcut saved."
 }

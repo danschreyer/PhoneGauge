@@ -53,7 +53,7 @@ with sync_playwright() as p:
     rows=pg.evaluate("[].map.call(document.querySelectorAll('#ptop .row'),e=>[Math.round(e.getBoundingClientRect().top),e.querySelector('.n').textContent])")
     ok(len(rows)==6 and len({r[0] for r in rows})==6 and len({r[1] for r in rows})==6,"Verbraucher überlappen nicht",rows);shot("verbraucher")
     tap("#pfans .row");ok(vis("#zc") and vis("#chips"),"Lüfter antippen öffnet Verlauf");data();shot("luefter")
-    hold("#chips .chip:nth-child(2)");ok(vis("#pbox"),"Lüfter halten");tap("[data-tap='fanto:b1:Gehäuselüfter hinten']");ok("hinten" in pg.inner_text("#chips"),"Lüfter umbenannt");tap("#pbox .ib");tap("[data-tap=back]")
+    hold("#chips .chip:nth-child(2)");ok(vis("#pbox"),"Lüfter halten");tap("[data-tap='fanto:b1:Gehäuselüfter hinten']");ok("hinten" in pg.inner_text("#chips"),"Lüfter umbenannt");tap("#pbox [data-tap=closepop]");tap("[data-tap=back]")
     pg.evaluate("_t.go(0)");data();pg.wait_for_timeout(500)
     # Kacheln
     for s,n in [("#tiles .tile:nth-child(1)","gross-fps"),("#t1","gross-cpu"),("#t2","gross-gpu"),("#t3","gross-ram")]:
@@ -69,21 +69,21 @@ with sync_playwright() as p:
     ok(not vis("#zc"),"Zurück schließt");sent()
     # Tasten und Musik
     for s in range(6): tap(f"#key{s}")
-    ok(sent()==["prev","play","next","mute","step -2","step 2"],"Tasten senden");hold("#key5");shot("taste-halten");tap("[data-tap='set:step=5']");tap("#pbox .ib");tap("#key5");ok(sent()==["step 5"],"Schrittweite 5")
+    ok(sent()==["prev","play","next","mute","step -2","step 2"],"Tasten senden");hold("#key5");shot("taste-halten");tap("[data-tap='set:step=5']");tap("#pbox [data-tap=closepop]");tap("#key5");ok(sent()==["step 5"],"Schrittweite 5")
     pg.wait_for_timeout(1300);tap("#song");data();ok(vis("#apps"),"Tonzentrale offen");shot("tonzentrale")
     def sl(i,v): r=pg.locator(i).bounding_box();return r["x"]+r["width"]*v,r["y"]+r["height"]/2
     a=f"#apps [data-sl='app:{KEY[0]}']";drag(sl(a,.4),sl(a,.9));x=sent();ok(x and x[-1]==f"app {KEY[0]} 180","Regler auf 180 %",x);ok("180" in pg.inner_text(f"[id='pc-app:{KEY[0]}']"),"Prozent stimmt")
     data();ok("180" in pg.inner_text(f"[id='pc-app:{KEY[0]}']"),"alter Wert vom PC reißt den Regler nicht zurück");drag(sl(a,.9),sl(a,.51));ok(sent()[-1]==f"app {KEY[0]} 100","rastet bei 100 ein");drag(sl(a,.5),sl(a,0));ok(sent()[-1]==f"app {KEY[0]} 0","ganz aus")
     tap(f"#ar-{KEY[0]} .mu");ok(sent()==[f"appmute {KEY[0]}"],"Programm stumm");y0=pg.evaluate("document.getElementById('apps').scrollTop");drag(mid(f"#ar-{KEY[1]} .nm"),(mid(f"#ar-{KEY[1]} .nm")[0],60),20);ok(pg.evaluate("document.getElementById('apps').scrollTop")>y0 and not sent(),"Liste scrollt, nichts verstellt")
-    pg.evaluate("document.getElementById('apps').scrollTop=0");hold(f"#ar-{KEY[4]} .nm");ok("Discord" in pg.inner_text("#pbox"),"Programm halten");shot("programm-halten");w=pg.locator("#pbox .sl u b").first.bounding_box()["width"];ok(w>50,"Regler im Fenster steht richtig",w);tap(f"[data-tap='appto:{KEY[4]}:200']");ok(sent()[-1]==f"app {KEY[4]} 200","direkt auf 200 %");tap("#pbox .ib")
+    pg.evaluate("document.getElementById('apps').scrollTop=0");hold(f"#ar-{KEY[4]} .nm");ok("Discord" in pg.inner_text("#pbox"),"Programm halten");shot("programm-halten");w=pg.locator("#pbox .sl u b").first.bounding_box()["width"];ok(w>50,"Regler im Fenster steht richtig",w);tap(f"[data-tap='appto:{KEY[4]}:200']");ok(sent()[-1]==f"app {KEY[4]} 200","direkt auf 200 %");tap("#pbox [data-tap=closepop]")
     drag(sl("#sheet [data-sl=vol]",.38),sl("#sheet [data-sl=vol]",.6));ok(sent()[-1]=="vol 60","Gesamt");drag(sl("[data-sl=seek]",.3),sl("[data-sl=seek]",.5));ok(sent()[-1]=="seek 107","Stelle im Lied");tap("[data-tap=back]")
     # Einstellungen
-    hold("#t1");shot("kachel-halten");tap("[data-tap='set:tile.cpu.style=line']");tap("[data-tap='set:tile.cpu.c=#e8833a']");tap("#pbox .ib");data();hold("#t2");tap("[data-tap='tileto:2:fans']");tap("#pbox .ib");data();pg.wait_for_timeout(1000);shot("umgebaut");ok(vis("#tfans") and vis("#tc1"),"Kacheln umgebaut")
-    hold("#key0");tap("[data-tap='keyto:0:mixer']");tap("#pbox .ib");tap("#key0");ok(vis("#apps"),"Taste neu belegt");tap("[data-tap=back]")
+    hold("#t1");shot("kachel-halten");tap("[data-tap='set:tile.cpu.style=line']");tap("[data-tap='set:tile.cpu.c=#e8833a']");tap("#pbox [data-tap=closepop]");data();hold("#t2");tap("[data-tap='tileto:2:fans']");tap("#pbox [data-tap=closepop]");data();pg.wait_for_timeout(1000);shot("umgebaut");ok(vis("#tfans") and vis("#tc1"),"Kacheln umgebaut")
+    hold("#key0");tap("[data-tap='keyto:0:mixer']");tap("#pbox [data-tap=closepop]");tap("#key0");ok(vis("#apps"),"Taste neu belegt");tap("[data-tap=back]")
     pg.evaluate("_t.go(7)");data();pg.wait_for_timeout(400);drag((500,120),(200,124));data();pg.wait_for_timeout(500);ok(vis("#p7 .btn") and not vis("#p8") and vis("#gear .gz"),"Wischen führt nie in die Einstellungen")
     box=pg.locator("#gear").bounding_box();tap("#gear");data();pg.wait_for_timeout(400);shot("einstellungen");ok(vis("#p8") and vis("#gear .hs") is not None and pg.locator("#gear").bounding_box()==box and not vis("#dots"),"Haus an der Stelle vom Zahnrad")
     drag((200,120),(500,124));drag((500,120),(200,124));data();ok(vis("#p8"),"Wischen bleibt in den Einstellungen");tap("#gear");data();pg.wait_for_timeout(400);ok(not vis("#p8") and vis("#dots") and pg.evaluate("document.querySelector('#dots i').className")=="on","Haus führt zur ersten Seite");shot("nach-haus");tap("#gear");data();pg.wait_for_timeout(300)
-    ok(pg.locator("#p8 .btn").count()==18,"alle Einstellungen da");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox .ib");ok(vis("#p8") and pg.locator("#dots i").count()==7,"Seite ausgeblendet, Einstellungen bleiben offen")
+    ok(pg.locator("#p8 .btn").count()==18,"alle Einstellungen da");tap("[data-tap=pageset]");tap("[data-tap='toggle:p1']");tap("#pbox [data-tap=closepop]");ok(vis("#p8") and pg.locator("#dots i").count()==7,"Seite ausgeblendet, Einstellungen bleiben offen")
     pg.evaluate("_t.go(2)");data();pg.wait_for_timeout(500);hold("#p2 .card");tap("[data-tap='hide:c0']");ok(pg.locator("#p2 .r0 .card").count()==3,"Feld ausgeblendet")
     cfg=pg.evaluate("CFGS");pg.evaluate("_t.go(0)")
     # Sonderfälle

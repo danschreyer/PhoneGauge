@@ -53,7 +53,7 @@ with sync_playwright() as p:
     # Mikrofone
     dv=dict(out=[dict(k="0A000001",n="Kopfhörer",on=True,v=0)],mic=[dict(k="0B000001",n="Mikrofon, USB",on=True,v=80),dict(k="0B000002",n="Galaxy A5",on=False,v=100)],cable=True,board=False,boardvol=80,micmax=200)
     js("_t.run('devs')");line("O",dv);wait(300);shot("w-geraete");sent();r=pg.locator("#pbox .sl").bounding_box();y=r["y"]+r["height"]/2;drag((r["x"]+r["width"]*.4,y),(r["x"]+r["width"]*.9,y));s=sent();v=[int(q.split()[-1]) for q in s if q.startswith("micvol 0B000001")];ok(v and v[-1]>150,"Mikrofon über 100 %",v[-3:]);shot("w-mikro-laut")
-    tap("[data-tap='micdev:0B000002']");ok("micdev 0B000002" in sent(),"A5 ausgesucht");line("O",dict(dv,cable=False,micmax=100));wait(200);ok(js("_t.S().max")==100 if js("!!_t.S") else True,"ohne Treiber bis 100 %");shot("w-ohne-treiber");tap("#pbox .ib")
+    tap("[data-tap='micdev:0B000002']");ok("micdev 0B000002" in sent(),"A5 ausgesucht");line("O",dict(dv,cable=False,micmax=100));wait(200);ok(js("_t.S().max")==100 if js("!!_t.S") else True,"ohne Treiber bis 100 %");shot("w-ohne-treiber");tap("#pbox [data-tap=closepop]")
     js("_t.run('voices')");line('O',dv);data(fps=None);wait(400);ok('aus' in pg.inner_text('#vself'),'Mich hören aus');tap('#vself');ok('selfhear 1' in sent() and 'an' in pg.inner_text('#vself'),'Mich hören an');shot('w-selbst');tap('[data-tap=voicetest]');ok('voicetest' in sent(),'Mikrofon testen ohne Verzerrer');js("_t.run('back')");wait(3400)
     line("U",1);wait(200);ok(vis("#mchip") and pg.inner_text("#mchip").strip()=="","rotes Mikrofon ohne Text");shot("w-chip");line("U",0);ok(not vis("#mchip"),"Anzeige weg")
     # Reihenfolge

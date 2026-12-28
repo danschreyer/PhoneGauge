@@ -1,30 +1,54 @@
-# PC-Anzeige / PC Display
+<p align="center"><img src="bilder/titel-de.png" alt="PhoneGauge auf einem Handy: FPS, CPU, GPU, RAM und Musik"></p>
 
-*English below.*
+<p align="center"><b>Deutsch</b> · <a href="README.en.md">English</a></p>
 
-Ein altes Android-Handy hängt per USB am Windows-PC und zeigt live FPS, Auslastung, Temperaturen, Lüfter und Musik. Dazu gibt es Tasten für Lautstärke, Programme, Soundboard und Lampen. Es geht mit dem PC an und wieder aus.
+# PhoneGauge
+
+PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-PC. Das Handy hängt am USB-Kabel, geht mit dem PC an und mit ihm wieder aus. Im Programm selbst heißt es noch „PC-Anzeige“.
+
+**[Setup herunterladen (Version 3.1)](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe)** · [Alle Versionen](https://github.com/danschreyer/PhoneGauge/releases) · [Was ist neu?](CHANGELOG.md)
+
+## Was es kann
+
+- FPS, Auslastung, Temperaturen, Lüfter und Stromverbrauch live, mit Verlauf
+- Musik steuern, Songtexte mitlesen und jedes Programm einzeln bis 200 % lauter machen
+- Eigene Tasten für Programme, Tastenkürzel und Bildschirmfotos
+- Soundboard und Stimmverzerrer, auch für Discord
+- Bericht nach jedem Spiel, Spielzeit und Rekorde
+- Wecker, Timer, Windows-Benachrichtigungen und Lampen über Home Assistant
+- Pixel, ein kleines Haustier, das oben in der Leiste wohnt
+
+![Sechs Ansichten von PhoneGauge](bilder/ansichten-de.png)
+
+Die Bilder zeigen Beispielwerte.
 
 ## Einrichten
-`PC-Anzeige-3.0-Setup.exe` starten, Sprache wählen und den Schritten folgen. Das Programm lädt die Treiber beim Hersteller und zeigt mit Bildern, wie man das USB-Debugging am Handy einschaltet. Gebraucht werden Windows 10 oder 11 (64 Bit), ein Handy ab Android 5 und ein Datenkabel.
 
-Die Datei ist nicht mit einem gekauften Zertifikat unterschrieben. Windows zeigt deshalb beim ersten Start „Der Computer wurde durch Windows geschützt“. Über „Weitere Informationen“ und „Trotzdem ausführen“ geht es weiter.
+Du brauchst Windows 10 oder 11 (64 Bit), ein Handy ab Android 5 und ein USB-Kabel, das auch Daten überträgt.
 
-Entfernen: in Windows unter „Installierte Apps“ oder über das Symbol neben der Uhr.
+1. [PC-Anzeige-3.1-Setup.exe](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe) herunterladen und starten.
+2. Windows meldet „Der Computer wurde durch Windows geschützt“, weil die Datei nicht mit einem gekauften Zertifikat unterschrieben ist. Auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.
+3. Sprache wählen und den Schritten folgen. Das Setup zeigt mit Bildern, wie man am Handy das USB-Debugging einschaltet, und lädt die nötigen Treiber bei den Herstellern.
+
+Danach startet PhoneGauge bei jeder Anmeldung in Windows von selbst. Entfernen geht in Windows unter „Installierte Apps“ oder über das Symbol neben der Uhr.
+
+Entwickelt wurde es für ein Samsung Galaxy A5 (2017). Auf anderen Handys ist es noch nicht ausprobiert. Wenn etwas nicht klappt, schreib es bitte unter [Issues](https://github.com/danschreyer/PhoneGauge/issues).
 
 ## Daten
-Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet geht nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und auf Wunsch der Download der Treiber.
 
-## Setup
-Run `PC-Anzeige-3.0-Setup.exe`, pick a language and follow the steps. The program downloads the drivers from their makers and shows with pictures how to turn on USB debugging. You need Windows 10 or 11 (64 bit), a phone with Android 5 or newer and a USB data cable.
+Alles bleibt auf dem PC (`%LOCALAPPDATA%\A5Monitor`) und dem Handy. Ins Internet gehen nur die Suche nach Songtexten bei lrclib.net (Titel, Interpret, Album, Länge), eine Ping-Messung und der Download der Treiber. Wer Lampen verbindet, spricht außerdem mit dem eigenen Home Assistant.
 
-The file is not signed with a purchased certificate, so Windows shows “Windows protected your PC” on first start. Choose “More info” and “Run anyway”. To remove it, use “Installed apps” in Windows or the icon next to the clock.
+## Mit KI gemacht
 
-All data stays on the PC and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and driver downloads use the internet.
+Programmcode, Texte und Symbole sind mit Hilfe von KI entstanden (Claude von Anthropic). Idee, Auswahl und Tests am eigenen Gerät stammen von [danschreyer](https://github.com/danschreyer).
 
-## Bauen / Build
-- `android/build.sh` baut die App (braucht node mit acorn, aapt, JDK). `android/signing.keystore` ist der Schlüssel der App. Er gehört nie in ein öffentliches Paket, und ohne ihn lassen sich neue Versionen nicht über alte installieren.
-- `pc/`: C#, .NET 10. `A5Monitor.apk` und `PresentMon.exe` (2.6.1, x64) nach `pc/payload/` legen, dann `dotnet publish -c Release`.
-- Sprachen: `android/ui/sprachen/xx.json` und `pc/texte/xx.json`, Schlüssel ist der deutsche Text. `join.sh` und `pc/texte/pruefen.py` melden, was fehlt.
-- `test/`: `unit` prüft die Logik, die Python-Dateien bedienen die Handy-Seite in Chrome. `packen.sh` legt eine fertige Version ab.
+## Selbst bauen
 
-Fremde Teile und ihre Lizenzen: `LIZENZEN.txt`
+- `android/build.sh` baut die App. Gebraucht werden node mit acorn, aapt und ein JDK. Der Schlüssel, mit dem die fertige App unterschrieben ist, liegt nicht hier. Das Skript erzeugt beim ersten Mal einen eigenen, eine so gebaute App lässt sich deshalb nicht über die fertige installieren.
+- `pc/` ist das Windows-Programm in C# mit .NET 10. Vorher `A5Monitor.apk` und `PresentMon.exe` (2.6.1, x64) nach `pc/payload/` legen, dann `dotnet publish -c Release`.
+- Sprachen liegen in `android/ui/sprachen/` und `pc/texte/`. Der Schlüssel ist immer der deutsche Text.
+- `test/unit` prüft die Logik, die Python-Dateien in `test/` bedienen die Handy-Seite in Chrome.
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Teile von anderen und ihre Lizenzen stehen in [LIZENZEN.txt](LIZENZEN.txt). PhoneGauge gehört zu keiner der genannten Firmen. Die Nutzung ist auf eigenes Risiko.
