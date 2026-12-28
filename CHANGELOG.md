@@ -2,6 +2,17 @@
 
 Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
+## 3.3 (28. Dezember 2026)
+
+- Zwölf Hintergründe zur Auswahl oder ein eigenes Bild, mit Farbe, Stärke und Tempo zum Einstellen
+- Vier weitere Designs, dazu Schriften, Ecken, Kachelarten und eine Uhr mit Zeigern im Ruhebild
+- Gibt es eine neue Version, steht am Handy eine Taste. Ein Tipp richtet sie am PC und am Handy ein
+- Ein Tipp auf eine PC-Nachricht öffnet am PC das Programm dazu
+
+Wer 3.2 oder älter hat, richtet 3.3 noch einmal von Hand ein.
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/09cc2a686997bc18c4cbb35d52c6f3ba8141b205)
+
 ## 3.2 (28. Dezember 2026)
 
 Kleine Änderung.
