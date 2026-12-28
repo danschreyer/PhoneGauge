@@ -6,7 +6,7 @@
 
 PhoneGauge turns an old Android phone into a display for your Windows PC. The phone sits on a USB cable, wakes up with the PC and goes dark with it. Inside the program it is still called “PC Display”.
 
-**[Download the setup (version 3.1)](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe)** · [All versions](https://github.com/danschreyer/PhoneGauge/releases) · [Changelog (German)](CHANGELOG.md)
+**[Download the latest version](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [All versions](https://github.com/danschreyer/PhoneGauge/releases) · [Changelog (German)](CHANGELOG.md)
 
 ## What it does
 
@@ -26,7 +26,7 @@ The pictures show sample values.
 
 You need Windows 10 or 11 (64 bit), a phone with Android 5 or newer and a USB cable that carries data.
 
-1. Download and start [PC-Anzeige-3.1-Setup.exe](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe).
+1. Go to the [latest version](https://github.com/danschreyer/PhoneGauge/releases/latest), download the file that ends in `Setup.exe` and start it.
 2. Windows says “Windows protected your PC” because the file is not signed with a purchased certificate. Choose “More info”, then “Run anyway”.
 3. Pick a language and follow the steps. The setup shows with pictures how to turn on USB debugging on the phone and downloads the drivers from their makers.
 

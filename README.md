@@ -6,7 +6,7 @@
 
 PhoneGauge macht aus einem alten Android-Handy eine Anzeige für deinen Windows-PC. Das Handy hängt am USB-Kabel, geht mit dem PC an und mit ihm wieder aus. Im Programm selbst heißt es noch „PC-Anzeige“.
 
-**[Setup herunterladen (Version 3.1)](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe)** · [Alle Versionen](https://github.com/danschreyer/PhoneGauge/releases) · [Was ist neu?](CHANGELOG.md)
+**[Neueste Version herunterladen](https://github.com/danschreyer/PhoneGauge/releases/latest)** · [Alle Versionen](https://github.com/danschreyer/PhoneGauge/releases) · [Was ist neu?](CHANGELOG.md)
 
 ## Was es kann
 
@@ -26,7 +26,7 @@ Die Bilder zeigen Beispielwerte.
 
 Du brauchst Windows 10 oder 11 (64 Bit), ein Handy ab Android 5 und ein USB-Kabel, das auch Daten überträgt.
 
-1. [PC-Anzeige-3.1-Setup.exe](https://github.com/danschreyer/PhoneGauge/releases/latest/download/PC-Anzeige-3.1-Setup.exe) herunterladen und starten.
+1. Bei der [neuesten Version](https://github.com/danschreyer/PhoneGauge/releases/latest) die Datei herunterladen, die auf `Setup.exe` endet, und starten.
 2. Windows meldet „Der Computer wurde durch Windows geschützt“, weil die Datei nicht mit einem gekauften Zertifikat unterschrieben ist. Auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken.
 3. Sprache wählen und den Schritten folgen. Das Setup zeigt mit Bildern, wie man am Handy das USB-Debugging einschaltet, und lädt die nötigen Treiber bei den Herstellern.
 
