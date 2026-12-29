@@ -2,6 +2,14 @@
 
 Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
+## 3.5.1 (29. Dezember 2026)
+
+Kleine Korrektur.
+
+- Die Anmeldung bei Spotify läuft über einen einfacheren Weg im Browser. Klappt etwas nicht, steht der Grund im Fenster
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/fb983d77420bac1bdd1567e45513174efd9d344e)
+
 ## 3.5 (29. Dezember 2026)
 
 - Fast alles lässt sich umbenennen: Kacheln, Tasten, Programme, Tongeräte, Lüfter, Geräte aus Home Assistant und mehr
