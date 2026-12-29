@@ -2,6 +2,15 @@
 
 Das aktuelle Programm liegt unter [Releases](https://github.com/danschreyer/PhoneGauge/releases/latest), die älteren stehen gesammelt unter [Frühere Versionen](https://github.com/danschreyer/PhoneGauge/releases/tag/archiv). Von 1.0 bis 1.4 gibt es keine Dateien mehr, von 1.5 und 2.0 nur das fertige Programm ohne Quellcode.
 
+## 3.5 (29. Dezember 2026)
+
+- Fast alles lässt sich umbenennen: Kacheln, Tasten, Programme, Tongeräte, Lüfter, Geräte aus Home Assistant und mehr
+- Spotify auf ein anderes Gerät holen und dort die Lautstärke ändern. Das braucht Spotify Premium und eine Anmeldung am PC
+- Halten auf eine bunte Lampe öffnet den Farbring, auch auf der Startseite und auf eigenen Tasten
+- Die Erinnerung ans Trinken hält sich jetzt an den eingestellten Abstand, auch nach „Später“. Wie lange „Später“ dauert, lässt sich extra einstellen
+
+[Quellcode dieser Version](https://github.com/danschreyer/PhoneGauge/tree/1c9afc404e25abc6804b5b1c923048047bc10f3e)
+
 ## 3.4 (28. Dezember 2026)
 
 - Home Assistant mit Geräten, Heizung, Rollos, Medien, Szenen und Favoriten
