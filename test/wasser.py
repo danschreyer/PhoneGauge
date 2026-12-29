@@ -48,8 +48,8 @@ with sync_playwright() as p:
     for t in (900,1300,1400,1200,1500): wait(t);shot(f"w-{t}")
     ok(vis("#wc") and vis("[data-tap=wdrunk]"),"Wasser füllt den Bildschirm");wait(4000);ok(vis("#wc"),"bleibt stehen");touch("touchStart",[(120,200)]);touch("touchEnd",[]);wait(900);ok(vis("#wc"),"daneben tippen lässt es stehen")
     tap("[data-tap=wdrunk]");wait(600);shot("w-trinken");wait(1300);shot("w-prost");wait(2700);ok(not vis("#full"),"danach weg");ok(js("_t.cfg().drink.n")==n0+1,"Glas gezählt")
-    js("_t.run('wshow')");wait(700);tap("[data-tap=wlater]");wait(900);ok(not vis("#full") and js("_t.cfg().drink.n")==n0+1,"Später: weg, nicht gezählt")
-    js("var c=_t.cfg();c.drink.every=30;var D=Date.now;Date.now=function(){return D()+16*60000}");data(fps=None);wait(800);ok(vis("#wc"),"nach 15 Minuten wieder da");tap("[data-tap=wlater]");wait(800)
+    js("var c=_t.cfg();c.drink.every=30;c.drink.later=15");data(fps=None);js("_t.run('wshow')");wait(700);tap("[data-tap=wlater]");wait(900);ok(not vis("#full") and js("_t.cfg().drink.n")==n0+1,"Später: weg, nicht gezählt")
+    js("var D=Date.now;Date.now=function(){return D()+16*60000}");data(fps=None);wait(800);ok(vis("#wc"),"nach 15 Minuten wieder da");tap("[data-tap=wlater]");wait(800)
     # Mikrofone
     dv=dict(out=[dict(k="0A000001",n="Kopfhörer",on=True,v=0)],mic=[dict(k="0B000001",n="Mikrofon, USB",on=True,v=80),dict(k="0B000002",n="Galaxy A5",on=False,v=100)],cable=True,board=False,boardvol=80,micmax=200)
     js("_t.run('devs')");line("O",dv);wait(300);shot("w-geraete");sent();r=pg.locator("#pbox .sl").bounding_box();y=r["y"]+r["height"]/2;drag((r["x"]+r["width"]*.4,y),(r["x"]+r["width"]*.9,y));s=sent();v=[int(q.split()[-1]) for q in s if q.startswith("micvol 0B000001")];ok(v and v[-1]>150,"Mikrofon über 100 %",v[-3:]);shot("w-mikro-laut")

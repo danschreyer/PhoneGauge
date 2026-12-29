@@ -16,7 +16,7 @@ var BLUE='#338ced',GREEN='#00a888',VIOL='#9887ef',ORNG='#e8833a',PINK='#e0609f',
 function defaults(){return{v:2,tiles:['fps','cpu','gpu','ram'],
  tile:{fps:{c:WHITE,every:2,span:20,sub2:''},cpu:{c:BLUE,style:'ring',sub:'ct',warn:85,pos:'',sub2:''},gpu:{c:GREEN,style:'ring',sub:'gt',warn:83,pos:'',sub2:''},ram:{c:VIOL,style:'ring',sub:'ru',pos:'',sub2:''},vram:{c:ORNG,style:'ring',sub:'gv',pos:'',sub2:''},clock:{c:WHITE,sub2:''},strom:{c:ORNG},v0:{c:BLUE,m:[],n:'',style:'ring'},v1:{c:GREEN,m:[],n:'',style:'ring'},v2:{c:VIOL,m:[],n:'',style:'ring'},v3:{c:ORNG,m:[],n:'',style:'ring'}},ha:{n:{},u:{},fav:[]},pow:{e:'',p:'',n:'',g:'',pr:''},
  keys:['prev','play','next','mute','voldown','volup'],step:2,bar:{date:1,up:1,phone:1,x:[]},hide:{},names:{},bright:0,home:90,song:1,
- look:{theme:'schwarz',bg:'lava',bgc:'auto',bgs:2,bgv:2,font:'',eck:'',kart:'',uhr:'',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],gall:0,eco:0,ecot:0,off:{},seen:''}}
+ look:{theme:'schwarz',bg:'lava',bgc:'auto',bgs:2,bgv:2,font:'',eck:'',kart:'',uhr:'',art:1,move:1,heat:1,fire:60,saver:10,name:'',start:1,bye:1},snd:{click:1},warn:{temp:1,disk:1,hung:1},drink:{every:60,later:0,n:0,day:'',snd:1},pet:{on:1,name:'Pixel',talk:1,love:0,fed:0},vo:{last:1},tabs:{n:30},price:30,cur:LANG==='en'?'usd':'eur',h12:0,named:'',viz:1,autopause:1,nt:{on:1,game:1,text:1,snd:0,off:{}},lamp:{plugs:0,hide:{}},bat:{bar:1,warn:15},deck:{size:8,sets:{},names:{}},alarms:[],timer:0,wheel:[],gall:0,eco:0,ecot:0,off:{},seen:''}}
 var CFG=defaults();
 // Gespeichertes über die Vorgaben legen, damit neue Einstellungen nach einem Update nicht fehlen.
 function plain(x){return x&&typeof x==='object'&&!(x instanceof Array)}
@@ -60,7 +60,9 @@ function xt(k){return function(d){return d.x?d.x[k]:null}}
 met('nd','net','Download','Mbit/s',1,xt('dn'));met('nu','net','Upload','Mbit/s',1,xt('up'));met('np','net','Ping','ms',0,function(d){return d.x&&d.x.ping>=0?d.x.ping:null});met('pw','pow','Verbrauch','W',0,function(d){return powNow(d)});
 met('vm','sys','Speicher belegt','GB',1,sub('ram','used'));
 function avg(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return a.length?s/a.length:null}
-function fanName(f){return CFG.names['f:'+f.k]||f.n}
+function fanName(f){return nm('f:'+f.k,f.n)}
+// Selbst vergebene Namen. ORIG merkt sich, wie etwas von sich aus heißt.
+var ORIG={};function nm(id,n){ORIG[id]=n;return CFG.names[id]||n}
 function fanText(f){return has(f.v)?(f.v>0?'<b>'+num(f.v)+'</b> U/min':'steht gerade'):has(f.p)?'<b>'+num(f.p)+'</b> %':'kein Signal'}
 function dynamic(d){(d.fans||[]).forEach(function(f){var id='f:'+f.k,k=f.k;if(!M[id])met(id,'fans','','',0,function(d){var x=fanOf(d,k);return x?(has(x.v)?x.v:x.p):null});M[id].n=fanName(f);M[id].u=has(f.p)&&!has(f.v)?'%':'U/min'});
  (d.disks||[]).forEach(function(k){var id='d:'+k.n.slice(0,2);if(!M[id])met(id,'disk','','°C',0,function(d){var x=diskOf(d,id);return x?x.temp:null},15,80);M[id].n=k.n})}
@@ -148,13 +150,14 @@ var SUBS={cpu:['ct','cc','cp'],gpu:['gt','gh','gc','gp','gv'],ram:['ru','rt'],vr
 function tileVal(t,d){return t==='vram'?(d.gpu&&d.gpu.vt?100*d.gpu.vu/d.gpu.vt:null):M[RING[t]].get(d)}
 function arc(share){var a0=135,a=a0+270*Math.max(0,Math.min(1,share)),r=44,R=Math.PI/180;function Q(x){return (50+r*Math.cos(x*R)).toFixed(2)+' '+(50+r*Math.sin(x*R)).toFixed(2)}
  return 'M'+Q(a0)+'A'+r+' '+r+' 0 '+(a-a0>180?1:0)+' 1 '+Q(a)}
+function tname(t){return esc(own(t)?CFG.tile[t].n||TILES[t]:nm('t:'+t,TILES[t]))}
 function buildHome(){S={};calmV=null;var h='';CFG.tiles.forEach(function(t,i){if(t==='none')return;var a=' data-tap="tile:'+i+'" data-hold="tileset:'+i+'"',o=CFG.tile[t];
-  if(t==='fps')h+='<div class="card tile wide'+(o.sub2?' fuss':'')+'"'+a+'><h2>FPS<small id="fpsg"></small></h2><div class="big num" id="fpsb"><span id="fpsn"></span><small id="fpsu"></small></div><canvas id="live"></canvas><div class="foot"><span id="lspan">letzte '+(o.span<60?o.span+' Sekunden':'Minute')+'</span><span id="brake"></span></div>'+xval(t)+'</div>';
+  if(t==='fps')h+='<div class="card tile wide'+(o.sub2?' fuss':'')+'"'+a+'><h2>'+tname(t)+'<small id="fpsg"></small></h2><div class="big num" id="fpsb"><span id="fpsn"></span><small id="fpsu"></small></div><canvas id="live"></canvas><div class="foot"><span id="lspan">letzte '+(o.span<60?o.span+' Sekunden':'Minute')+'</span><span id="brake"></span></div>'+xval(t)+'</div>';
   else if(t==='strom')h+=stromHtml(i,a);else if(own(t))h+=ownHtml(t,i,a);
-  else if(t==='fans')h+='<div class="card tile"'+a+'><h2>Lüfter</h2><div class="rows" id="tfans"></div></div>';
+  else if(t==='fans')h+='<div class="card tile"'+a+'><h2>'+tname(t)+'</h2><div class="rows" id="tfans"></div></div>';
   else if(t==='clock')h+='<div class="card tile"'+a+'><div class="big clk" id="tclk"></div><div class="clkd" id="tclkd"></div>'+xval(t)+'</div>';
-  else if(o.style==='line')h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><div class="big num"><span id="tv'+i+'"></span></div><canvas id="tc'+i+'"></canvas><div class="foot"><span id="ts'+i+'"></span></div>'+xval(t)+'</div>';
-  else h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+TILES[t]+'</h2><svg class="ring" viewBox="0 0 100 100"><path fill="none" stroke="'+GRID+'" stroke-width="8" stroke-linecap="round" d="'+arc(1)+'"/><path id="tr'+i+'" fill="none" stroke="'+tint(o.c)+'" stroke-width="8" stroke-linecap="round"/></svg><div class="big mid" id="tv'+i+'"></div><div class="low" id="ts'+i+'"></div>'+xval(t)+'</div>'});barHtml();
+  else if(o.style==='line')h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+tname(t)+'</h2><div class="big num"><span id="tv'+i+'"></span></div><canvas id="tc'+i+'"></canvas><div class="foot"><span id="ts'+i+'"></span></div>'+xval(t)+'</div>';
+  else h+='<div class="card tile" id="t'+i+'"'+a+'><h2>'+tname(t)+'</h2><svg class="ring" viewBox="0 0 100 100"><path fill="none" stroke="'+GRID+'" stroke-width="8" stroke-linecap="round" d="'+arc(1)+'"/><path id="tr'+i+'" fill="none" stroke="'+tint(o.c)+'" stroke-width="8" stroke-linecap="round"/></svg><div class="big mid" id="tv'+i+'"></div><div class="low" id="ts'+i+'"></div>'+xval(t)+'</div>'});barHtml();
  $('tiles').innerHTML=h;$('keys').innerHTML=CFG.keys.map(function(k,i){return k==='none'?'':'<div class="key'+(k==='play'?' main':'')+(i===3?' gap':'')+'" id="key'+i+'" data-tap="key:'+i+'" data-hold="keyset:'+i+'"><svg viewBox="0 0 24 24"><path/></svg><span></span></div>'}).join('');
  $('song').style.display=CFG.song?'':'none';$('keys').style.flex=CFG.song?'':'1';[].forEach.call($('keys').children,function(e){e.style.flex=CFG.song?'':'1'});
  ['date','up','phone'].forEach(function(k){$(k).style.display=CFG.bar[k]?'':'none'})}
@@ -182,7 +185,7 @@ function keys(d){CFG.keys.forEach(function(k,i){var e=$('key'+i);if(!e)return;va
   else if(k==='out'){if(d.mute){c+=' on';p='mute'}n=d.mute?'Ton aus':'Ton an'}
   else if(k==='vflip'){var vk=voiceNow();if(vk)c+=' von';n=vk?VOICES[vk][0]:'Stimme'}
   else if(k==='volup'){n=has(volNow(d))?volNow(d)+' %':'Lauter'}
-  e.className=c+(e._down?' down':'');e.querySelector('path').setAttribute('d',P[p]);txt(e.querySelector('span'),n)})}
+  if(CFG.names['k:'+k])n=esc(CFG.names['k:'+k]);e.className=c+(e._down?' down':'');e.querySelector('path').setAttribute('d',P[p]);txt(e.querySelector('span'),n)})}
 var ACTDO={};
 function act(k){if(ACTDO[k]){ACTDO[k]();return}var s=CFG.step,d=last||{};if(k==='voldown'||k==='volup'){send('step '+(k==='volup'?s:-s));if(has(d.vol)){hold('vol',Math.max(0,Math.min(100,volNow(d)+(k==='volup'?s:-s))));keys(d)}}else if(k==='mixer')music();else if(k==='jumpb')send('jump -10');else if(k==='jumpf')send('jump 10');else send(k)}
 // Nach einer Eingabe gilt kurz der eigene Wert, sonst springt der Regler zurück, bis der PC antwortet.
@@ -190,7 +193,7 @@ var HOLD={};function hold(k,v){HOLD[k]={v:v,t:Date.now()+1300}}function held(k,v
 function volNow(d){return held('vol',d.vol)}
 
 /* ---------- Seiten 2 bis 5 ---------- */
-function card(id,name,cls,tap,inner){return CFG.hide[id]?'':'<div class="card '+cls+'" data-tap="'+tap+'" data-hold="cardset:'+id+'" data-name="'+name+'">'+inner+'</div>'}
+function card(id,name,cls,tap,inner){var own=CFG.names['c:'+id];nm('c:'+id,name);if(own){name=esc(own);inner=inner.replace(/<h2>[^<]*/,function(){return '<h2>'+name})}return CFG.hide[id]?'':'<div class="card '+cls+'" data-tap="'+tap+'" data-hold="cardset:'+id+'" data-name="'+name+'">'+inner+'</div>'}
 var HNAMES={h1:'Verlauf Auslastung',h2:'Verlauf Temperatur',c0:'CPU-Auslastung',c1:'CPU-Temperatur',c2:'CPU-Takt',c3:'CPU-Verbrauch',c4:'CPU-Kerne',g0:'GPU-Auslastung',g1:'GPU-Temperatur',g2:'Heißeste Stelle',g3:'GPU-Verbrauch',g4:'Grafikspeicher und Takt',g5:'Verlauf GPU',s0:'Größte Verbraucher',s1:'Festplatten',s2:'Lüfter',d0:'Download',d1:'Upload',d2:'Ping',d3:'Stromverbrauch',d4:'Heute',d5:'Letzte 7 Tage',e0:'Aktuelles Spiel',e1:'Spielzeit',e2:'Rekorde'};
 var VIS=[0],coreN=-1;
 function statc(id,m,t){return card(id,HNAMES[id],'st','met:'+m,'<h2>'+t+'</h2><div class="big" id="x'+id+'">–</div>')}
@@ -287,9 +290,9 @@ var art='',posAt=0;
 function mpos(){var m=last&&last.media;return m&&has(m.pos)?held('seek',Math.min(m.dur,m.pos+(m.playing?(Date.now()-posAt)/1000:0))):0}
 function appRow(a){return '<div class="app" data-hold="appset:'+a.k+'" id="ar-'+a.k+'">'+ic(a.k,a.n)+'<div class="nm">'+esc(a.n)+'<div class="lv" data-lv="'+a.k+'"><b></b></div></div>'+slider('app:'+a.k)+'<div class="pc" id="pc-app:'+a.k+'" data-tap="appset:'+a.k+'"></div><div class="mu" data-tap="appmute:'+a.k+'"></div></div>'}
 function music(at){var ids='';open({k:'music',html:function(){return headBar('Musik und Ton','','<div class="ib" data-tap="lyrics">'+svg('text')+'</div><div class="ib" data-tap="devs">'+svg('phones')+'</div><div class="ib" data-tap="board">'+svg('pad')+'</div><div class="ib" data-tap="voices">'+svg('mask')+'</div><div class="ib" data-tap="spot">'+svg('note')+'</div>')+
-  '<div class="body"><div id="ml"><div class="cover'+(art?' art':'')+'" id="mc" style="'+art+'">'+svg('note')+'<canvas id="mviz"></canvas></div><div class="t" id="mt"></div><div class="a" id="ma"></div><div style="display:flex;width:100%" id="mseek">'+slider('seek')+'</div><div class="tm" id="mtm"><span id="mp"></span><span id="md"></span></div><div class="kk"><div class="ib" data-tap="do:prev">'+svg('prev')+'</div><div class="ib main" data-tap="do:play" id="mplay"></div><div class="ib" data-tap="do:next">'+svg('next')+'</div></div></div>'+
+  '<div class="body"><div id="ml"><div class="cover'+(art?' art':'')+'" id="mc" style="'+art+'">'+svg('note')+'<canvas id="mviz"></canvas></div><div class="t" id="mt"></div><div class="a" id="ma"></div><div class="ort" data-tap="place">'+svg('cast')+'<span id="mort"></span></div><div style="display:flex;width:100%" id="mseek">'+slider('seek')+'</div><div class="tm" id="mtm"><span id="mp"></span><span id="md"></span></div><div class="kk"><div class="ib" data-tap="do:prev">'+svg('prev')+'</div><div class="ib main" data-tap="do:play" id="mplay"></div><div class="ib" data-tap="do:next">'+svg('next')+'</div></div></div>'+
   '<div class="card" style="padding:1rem .8rem;display:flex;flex-direction:column"><div class="app all" data-hold="volset"><div class="ic">'+svg('vol').replace('<svg','<svg style="width:2.4rem;fill:#ededee"')+'</div><div class="nm">Gesamt</div>'+slider('vol')+'<div class="pc" id="pc-vol" data-tap="volset"></div><div class="mu" id="mu-vol" data-tap="do:out"></div></div><div class="scroll" id="apps" style="flex:1;min-height:0"></div></div></div>'},
- draw:function(d){var m=d.media;txt($('mt'),m?esc(m.title):'Keine Musik');txt($('ma'),m?esc(m.artist+(m.album&&m.album!==m.title?' · '+m.album:'')):'Mit Start öffnet sich Spotify');txt($('mplay'),svg(m&&m.playing?'pause':'play'));
+ draw:function(d){var m=d.media;placeDraw();txt($('mt'),m?esc(m.title):'Keine Musik');txt($('ma'),m?esc(m.artist+(m.album&&m.album!==m.title?' · '+m.album:'')):'Mit Start öffnet sich Spotify');txt($('mplay'),svg(m&&m.playing?'pause':'play'));
   var ok=m&&has(m.dur);$('mseek').style.visibility=$('mtm').style.visibility=ok?'':'hidden';$('mseek').style.pointerEvents=ok&&m.seek?'':'none';if(ok){SL.seek.max=m.dur;txt($('md'),mmss(m.dur));seekTick()}
   if(drag!=='vol'){sync('vol');label('vol',SL.vol.get())}txt($('mu-vol'),svg(d.mute?'mute':'vol'));$('mu-vol').className='mu'+(d.mute?' x':'');
   var a=(d.mix&&d.mix.apps)||[],k=a.map(function(x){return x.k+(ICON[x.k]?1:0)}).join();if(k!==ids&&!drag){ids=k;rankNew(a);$('apps').innerHTML=rank(a).map(appRow).join('')||'<div class="hint" style="padding:2rem">Gerade gibt kein Programm Ton aus. Sobald eines loslegt, steht es hier.</div>'}
@@ -319,18 +322,18 @@ function look(t){var o=CFG.tile[t],h='';if(!o)return '';if(own(t))return ownRows
  if(t==='fps')h+=set('Zahl wechselt',pick('tile.fps.every',[[1,'jede Sekunde'],[2,'alle 2'],[3,'alle 3'],[5,'alle 5 Sekunden']],o.every))+set('Graph zeigt',pick('tile.fps.span',[[10,'10 Sekunden'],[20,'20 Sekunden'],[30,'30 Sekunden'],[60,'1 Minute']],o.span));
  if(o.warn)h+=set('Warnen ab',opt('−','set:tile.'+t+'.warn='+Math.max(50,o.warn-1))+'<span style="width:9rem;text-align:center;margin-right:.8rem">'+o.warn+' °C</span>'+opt('+','set:tile.'+t+'.warn='+Math.min(100,o.warn+1)));
  return h+set('Farbe',colors(t))}
-function tileset(i){popup('Kachel anpassen',function(){var t=CFG.tiles[i];return set('Hier steht',Object.keys(TILES).map(function(k){return opt(TILES[k],'tileto:'+i+':'+k,'',t===k)}).join(''))+look(t)})}
-function keyset(i){popup('Taste anpassen',function(){var k=CFG.keys[i],h='';if(k==='volup'||k==='voldown'||k==='mixer')h+=volRows();return h+set('Diese Taste macht',Object.keys(ACT).map(function(a){return opt(ACT[a][0],'keyto:'+i+':'+a,'',a===k)}).join(''))})}
+function tileset(i){popup('Kachel anpassen',function(){var t=CFG.tiles[i];return set('Hier steht',Object.keys(TILES).map(function(k){return opt(k==='none'?TILES[k]:tname(k),'tileto:'+i+':'+k,'',t===k)}).join(''))+(own(t)||t==='none'||t==='clock'?'':nrow('t:'+t))+look(t)})}
+function keyset(i){nm('k:'+CFG.keys[i],ACT[CFG.keys[i]][0]);popup('Taste anpassen',function(){var k=CFG.keys[i],h='';if(k==='volup'||k==='voldown'||k==='mixer')h+=volRows();return (k==='none'?'':nrow('k:'+k))+h+set('Diese Taste macht',Object.keys(ACT).map(function(a){return opt(ACT[a][0],'keyto:'+i+':'+a,'',a===k)}).join(''))})}
 function volRows(){return '<div class="set"><div class="l">Lautstärke</div><div class="o">'+slider('vol')+'<div style="width:9rem;text-align:right" data-live="vol"></div></div></div>'+set('Ein Tipp ändert um',pick('step',[[1,'1 %'],[2,'2 %'],[5,'5 %'],[10,'10 %'],[20,'20 %']],CFG.step))}
-function appset(k){var a=appOf(k);if(!a)return;popup(esc(a.n),function(){var id='app:'+k,a=appOf(k)||{v:0,max:100};return '<div class="set"><div class="l">Lautstärke</div><div class="o">'+slider(id)+'<div style="width:9rem;text-align:right" data-live="'+id+'"></div></div></div>'+set('Schritt',opt('− '+CFG.step+' %','appstep:'+k+':-1')+opt('+ '+CFG.step+' %','appstep:'+k+':1'))+set('Direkt auf',[0,25,50,75,100,125,150,200].map(function(v){return opt(v+' %','appto:'+k+':'+v)}).join(''))+
+function appset(k){var a=appOf(k);if(!a)return;popup(function(){return esc((appOf(k)||a).n)},function(){var id='app:'+k,a=appOf(k)||{v:0,max:100};return '<div class="set"><div class="l">Lautstärke</div><div class="o">'+slider(id)+'<div style="width:9rem;text-align:right" data-live="'+id+'"></div></div></div>'+set('Schritt',opt('− '+CFG.step+' %','appstep:'+k+':-1')+opt('+ '+CFG.step+' %','appstep:'+k+':1'))+set('Direkt auf',[0,25,50,75,100,125,150,200].map(function(v){return opt(v+' %','appto:'+k+':'+v)}).join(''))+nrow('a:'+k)+
   set('Schrittweite',pick('step',[[1,'1 %'],[2,'2 %'],[5,'5 %'],[10,'10 %'],[20,'20 %']],CFG.step))+'<div class="hint">'+(a.max>=200?'Über 100 % wird der PC lauter und alle anderen Programme im selben Maß leiser gestellt.':a.max>100?'Im Moment sind höchstens '+a.max+' % möglich, weil der PC schon recht laut ist.':'Im Moment sind höchstens 100 % möglich.')+'</div>'})}
 function appgo(k,v){var a=appOf(k);if(!a)return;v=Math.max(0,Math.min(200,v));sl('app:'+k).set(v);sl('app:'+k).done(v);sync('app:'+k,v);var e=$('pbox').querySelector('[data-live]');if(e)txt(e,v+' %')}
 function yes(p,on){return pick(p,[[1,'Zeigen'],[0,'Ausblenden']],on?1:0)}
 function barset(){popup('Obere Leiste',function(){return set('Datum',yes('bar.date',CFG.bar.date))+set('Laufzeit vom PC',yes('bar.up',CFG.bar.up))+set('Akku vom Handy',yes('bar.phone',CFG.bar.phone))+barRows()})}
 function songset(){popup('Musikbereich',function(){return set('Auf der Startseite',yes('song',CFG.song))+'<div class="hint">Ohne Musikbereich werden die Tasten breiter. Zur Tonzentrale kommst du dann über eine Taste, die du damit belegst.</div>'})}
-function cardset(id){popup(HNAMES[id],function(){return set('Dieses Feld',opt('Genauer ansehen','seecard:'+id)+opt('Ausblenden','hide:'+id))+'<div class="hint">Ausgeblendete Felder holst du oben rechts über das Zahnrad unter „Seiten und Felder“ zurück.</div>'})}
+function cardset(id){popup(function(){return esc(nm('c:'+id,HNAMES[id]))},function(){return set('Dieses Feld',opt('Genauer ansehen','seecard:'+id)+opt('Ausblenden','hide:'+id))+nrow('c:'+id)+'<div class="hint">Ausgeblendete Felder holst du oben rechts über das Zahnrad unter „Seiten und Felder“ zurück.</div>'})}
 var FANS=['CPU-Lüfter','Gehäuselüfter','Gehäuselüfter vorne','Gehäuselüfter hinten','Grafikkarten-Lüfter','Netzteil-Lüfter','Pumpe'];
-function fanset(k){var f=last&&fanOf(last,k);if(!f)return;popup('Lüfter umbenennen',function(){return set('Name',FANS.map(function(n){return opt(n,'fanto:'+k+':'+n,'',fanName(f)===n)}).join(''))+'<div class="hint">So findest du heraus, welcher es ist: Der CPU-Lüfter wird schneller, sobald der Prozessor viel zu tun hat.</div>'})}
+function fanset(k){var f=last&&fanOf(last,k);if(!f)return;popup('Lüfter umbenennen',function(){return set('Name',FANS.map(function(n){return opt(n,'fanto:'+k+':'+n,'',fanName(f)===n)}).join(''))+nrow('f:'+k)+'<div class="hint">So findest du heraus, welcher es ist: Der CPU-Lüfter wird schneller, sobald der Prozessor viel zu tun hat.</div>'})}
 var wipe=0,tt=0;function toast(s){var t=$('toast');t.textContent=s;t.className='in';clearTimeout(tt);tt=setTimeout(function(){t.className=''},3200)}
 
 /* ---------- Was Tippen und Halten auslöst ---------- */
@@ -374,7 +377,7 @@ document.addEventListener('touchcancel',function(){downOff();if(tc&&tc.free&&tc.
 
 /* ---------- Vom PC ---------- */
 function render(d){if(!sheet){if(page===0)home(d);else pages(d)}}
-window.onData=function(d){last=d;posAt=Date.now();if(offline){offline=false;found()}else if(byeAt&&Date.now()-byeAt>8000){byeAt=0;kStop()}dynamic(d);record(d);feed(d.shown,d.hz);
+window.onData=function(d){nameData(d);last=d;posAt=Date.now();if(offline){offline=false;found()}else if(byeAt&&Date.now()-byeAt>8000){byeAt=0;kStop()}dynamic(d);record(d);feed(d.shown,d.hz);
  txt($('clock'),hhmm(d.clock));txt($('date'),d.date);txt($('up'),'PC läuft '+dur(d.up));
  if(sheet)sheet.draw(d);else render(d);popLive();extra(d);musik(d);mehr();haWatch()};
 setInterval(function(){if(offline||tc)return;idle++;if(CFG.home&&idle>CFG.home&&(!sheet||!/music|watch|timer|lyrics|board|msgs|lamps|haus|strom/.test(sheet.k))&&(page&&page!==9||sheet||pop)){closepop();if(sheet)close();if(page&&page!==9)go(0)}},1000);

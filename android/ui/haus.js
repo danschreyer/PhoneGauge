@@ -16,7 +16,7 @@ var CAN=/^(switch|light|input_boolean|fan|automation|siren|humidifier|scene|scri
 /* Ein Wert aus Home Assistant benimmt sich wie jeder andere Messwert: Er hat einen Namen, eine Einheit und zwei Stunden Verlauf. */
 grp('ha','Home Assistant');
 function haMet(id){var k=id.slice(2),n=CFG.ha.n[k]||'';met(id,'ha',n,CFG.ha.u[k]||'',1,function(){return haNum(HV[k])});M[id].say=function(){var t=HV[k];return !t?'–':haNum(t)===null?haSay(t):null}}
-function haName(k){var t=haT(k);return CFG.ha.n[k]||t&&t.n||'Home Assistant'}
+function haName(k){var t=haT(k);return CFG.names['h:'+k]||CFG.ha.n[k]||t&&t.n||'Home Assistant'}
 function haKeep(k){var t=haT(k);if(t){CFG.ha.n[k]=t.n.slice(0,60);CFG.ha.u[k]=t.u}}
 function mm(id){if(id&&!M[id]&&id.slice(0,2)==='x:')haMet(id);return id?M[id]:null}
 function mname(id){var m=mm(id);if(!m)return '';if(m.g==='ha')return haName(id.slice(2));if(id==='pw')return 'Strom gerade';return id==='ru'?'Arbeitsspeicher':id==='gv'?'Grafikspeicher':/^(cpu|gpu|ram|phone)$/.test(m.g)?G[m.g].n+', '+m.n:m.n}
@@ -31,9 +31,9 @@ function haNeed(){var s={},l=[];function a(id){if(id&&id.slice(0,2)==='x:')s[id.
  if(sheet&&sheet.k==='haus')haShown().slice(0,120).forEach(function(t){s[t.k]=1});if(pop&&TP)s[TP]=1;for(var k in s)l.push(k);return l.sort().slice(0,240)}
 function haWatch(){var w=haNeed().join(' ');if(w===haW)return;haW=w;send('hawatch'+(w?' '+w:''))}
 function haAsk(){haAt=Date.now();send('ha')}
-function haGot(v){if(!v)return;var m={};(v.l||[]).forEach(function(t){m[t.k]=t;if(HV[t.k])HV[t.k]=t});HAL={set:v.set,err:v.err,l:v.l||[],m:m};hausDraw();if(pop&&!drag)pop()}
-function haLive(v){var k,n=0;for(k in v){HV[k]=v[k];n++;if(HAL&&HAL.m&&HAL.m[k]){var o=HAL.m[k];o.v=v[k].v;o.a=v[k].a}if(CFG.ha.n[k]&&v[k].n&&CFG.ha.n[k]!==v[k].n)haKeep(k);if(M['x:'+k]){M['x:'+k].u=v[k].u;if(haNum(v[k])!==null)M['x:'+k].d=haDec(v[k])}}
- if(!n)HV={};if(sheet&&sheet.k==='haus')hausDraw();if(last&&!sheet&&page===0)home(last);barDraw();if(pop&&!drag&&TP&&v[TP])pop()}
+function haGot(v){if(!v)return;named(v.l,'h:');var m={};(v.l||[]).forEach(function(t){m[t.k]=t;if(HV[t.k])HV[t.k]=t});HAL={set:v.set,err:v.err,l:v.l||[],m:m};hausDraw();if(pop&&!drag)pop()}
+function haLive(v){var k,n=0;for(k in v){if(v[k].n)named([v[k]],'h:');HV[k]=v[k];n++;if(HAL&&HAL.m&&HAL.m[k]){var o=HAL.m[k];o.v=v[k].v;o.a=v[k].a}if(CFG.ha.n[k]&&v[k].n&&CFG.ha.n[k]!==v[k].n)haKeep(k);if(M['x:'+k]){M['x:'+k].u=v[k].u;if(haNum(v[k])!==null)M['x:'+k].d=haDec(v[k])}}
+ if(!n)HV={};if(sheet&&sheet.k==='haus')hausDraw();if(last&&!sheet&&page===0)home(last);barDraw();if(pop&&!drag&&TP&&v[TP]){if(lpick===TP&&Date.now()-lat>900)lampAsk();pop()}}
 
 /* ---------- Übersicht ---------- */
 var HCAT=[['fav','Favoriten','star',function(t){return CFG.ha.fav.indexOf(t.k)>=0}],['light','Lampen','lamp',/^light$/],['sw','Schalter','plug',/^(switch|input_boolean|fan|siren|humidifier|automation)$/],['sc','Szenen','film',/^(scene|script|button|input_button)$/],['cl','Heizung','temp',/^(climate|water_heater)$/],['co','Rollos und Türen','blind',/^(cover|valve|lock)$/],['me','Medien','note',/^(media_player|vacuum)$/],['va','Messwerte','eye',/^(sensor|binary_sensor|weather|person|device_tracker|number|input_number|select|input_select|input_text|counter|timer)$/]];
@@ -55,7 +55,7 @@ function haFlip(k){var t=haT(k);if(!t||haGone(t)){toast('Das ist gerade nicht er
 function hatap(k){var t=haT(k);if(!t)return;if(CAN.test(t.d)&&t.d!=='media_player'){haFlip(k);return}if(t.d==='sensor'&&haNum(t)!==null){haKeep(k);mm('x:'+k);M['x:'+k].d=haDec(t);HV[k]=t;save();detail('x:'+k);return}haone(k)}
 /* Ein Gerät genauer: Was es kann, hängt davon ab, was es ist. */
 var TP=null;
-function haone(k){if(!haT(k))return;TP=k;popup(esc(haT(k).n),function(){var t=haT(k),a=t&&t.a||{},h='';if(!t)return '';var o=function(n,w,on){return opt(n,'hado:'+k+':'+w,'',on)};
+function haone(k,plain){if(!haT(k))return;if(haT(k).d==='light'&&!plain){lampHold(k,function(){haone(k,true)});return}TP=k;popup(function(){return esc((haT(k)||{n:''}).n)},function(){var t=haT(k),a=t&&t.a||{},h='';if(!t)return '';var o=function(n,w,on){return opt(n,'hado:'+k+':'+w,'',on)};
  h+=set('Gerade','<b class="hnow">'+esc(haSay(t))+'</b>');
  if(t.d==='light')h+=set('Licht',o('An','on',haIsOn(t))+o('Aus','off',!haIsOn(t))+(lampBy(k)?opt('Helligkeit und Farbe','lampone:'+k):''));
  else if(/^(switch|input_boolean|fan|siren|humidifier|automation)$/.test(t.d))h+=set('Schalten',o('An','on',haIsOn(t))+o('Aus','off',!haIsOn(t)));
@@ -67,7 +67,8 @@ function haone(k){if(!haT(k))return;TP=k;popup(esc(haT(k).n),function(){var t=ha
  else if(/number$/.test(t.d))h+=set('Wert',opt('−','hastep:'+k+':-1')+'<span class="hval">'+esc(haSay(t))+'</span>'+opt('+','hastep:'+k+':1'));
  else if(/select$/.test(t.d)&&a.opts)h+=set('Auswahl',a.opts.map(function(m,i){return o(esc(m),'opt '+i,t.v===m)}).join(''));
  else if(t.d==='vacuum')h+=set('Saugen',o('Starten','start')+o('Zur Station','home'));
- return h+set('Anzeigen',opt(CFG.ha.fav.indexOf(k)<0?'Zu den Favoriten':'Aus den Favoriten nehmen','hafav:'+k)+opt('In eine eigene Kachel','hatile:'+k)+opt('Oben in der Leiste','habar:'+k))},function(){TP=null;return false})}
+ return h+nrow('h:'+k)+haPut(k)},function(){TP=null;return false})}
+function haPut(k){return set('Anzeigen',opt(CFG.ha.fav.indexOf(k)<0?'Zu den Favoriten':'Aus den Favoriten nehmen','hafav:'+k)+opt('In eine eigene Kachel','hatile:'+k)+opt('Oben in der Leiste','habar:'+k))}
 function hastep(s){var q=s.split(':'),t=haT(q[0]),a=t&&t.a,d=+q[1];if(!a)return;if(t.d==='media_player'){a.vol=Math.max(0,Math.min(100,a.vol+d*5));hado(t.k,'vol',a.vol)}else if(/number$/.test(t.d)){var v=Math.max(a.min,Math.min(a.max,+t.v+d*a.step));t.v=String(+v.toFixed(3));hado(t.k,'num',t.v)}else{a.t=Math.max(a.min,Math.min(a.max,a.t+d*(a.step||.5)));hado(t.k,'temp',+a.t.toFixed(2))}pop();hausDraw()}
 function hafav(k){var i=CFG.ha.fav.indexOf(k);if(i<0){CFG.ha.fav.push(k);haKeep(k);HC='fav'}else CFG.ha.fav.splice(i,1);save();if(pop)pop();hausDraw()}
 function hatile(k){haKeep(k);var t=CFG.tiles.filter(own).filter(function(t){return CFG.tile[t].m.length<4})[0],i;if(!t){t=['v0','v1','v2','v3'].filter(function(t){return CFG.tiles.indexOf(t)<0})[0];if(!t){toast('Alle eigenen Kacheln sind voll.');return}i=CFG.tiles.indexOf('none');CFG.tiles[i<0?3:i]=t;CFG.tile[t].m=[]}if(CFG.tile[t].m.indexOf('x:'+k)<0)CFG.tile[t].m.push('x:'+k);changed();toast('Steht jetzt auf der Startseite.')}
@@ -108,6 +109,6 @@ function barRows(){return set('Eigene Werte',CFG.bar.x.map(function(id,j){return
 function steps2(){haAsk();popup('Welches Gerät?',function(){var l=(HAL&&HAL.l||[]).filter(function(t){return CAN.test(t.d)&&hfit(t)});return !HAL?'<div class="hint">Wird geholt …</div>':set('Suche',opt(HQ?esc(HQ):'Suchen','hasearch','',!!HQ)+(HQ?opt('Suche beenden','haclear'):''))+(l.length?'<div class="set"><div class="o">'+l.slice(0,120).map(function(t){return step1(esc(t.n),'hado '+t.k+' '+(/^(scene|script|button|input_button)$/.test(t.d)?'run':'toggle'),hicon(t)==='wheel'?'plug':hicon(t))}).join('')+'</div></div>':'<div class="hint">'+(HAL.err?esc(HAL.err):HAL.set?'Dazu finde ich nichts.':'Home Assistant ist noch nicht verbunden.')+'</div>')})}
 
 under(ACT,{haus:['Home Assistant','home'],strom:['Strom','bolt']});under(ACTDO,{haus:haus,strom:function(){strom()}});
-under(DO,{haus:haus,haset:haset,hacat:hacat,hatap:hatap,haone:haone,haflip:haFlip,hado:function(s){var i=s.indexOf(':'),k=s.slice(0,i),w=s.slice(i+1),t=haT(k);send('hado '+k+' '+w);if(t){if(w==='on'||w==='off')t.v=w;else if(w.slice(0,5)==='mode ')t.v=w.slice(5);else if(w.slice(0,4)==='opt '&&t.a&&t.a.opts)t.v=t.a.opts[+w.slice(4)];else if(w.slice(0,4)==='pos '&&t.a)t.a.pos=+w.slice(4);else if(w==='run')toast(t.n+' gestartet')}pop();hausDraw()},
+under(DO,{haus:haus,haset:haset,hacat:hacat,hatap:hatap,haone:function(k){haone(k)},haflip:haFlip,hado:function(s){var i=s.indexOf(':'),k=s.slice(0,i),w=s.slice(i+1),t=haT(k);send('hado '+k+' '+w);if(t){if(w==='on'||w==='off')t.v=w;else if(w.slice(0,5)==='mode ')t.v=w.slice(5);else if(w.slice(0,4)==='opt '&&t.a&&t.a.opts)t.v=t.a.opts[+w.slice(4)];else if(w.slice(0,4)==='pos '&&t.a)t.a.pos=+w.slice(4);else if(w==='run')toast(t.n+' gestartet')}pop();hausDraw()},
  hastep:hastep,hafav:hafav,hatile:hatile,habar:habar,hareload:function(){HAL=null;hausDraw();haAsk()},hasearch:hasearch,haclear:function(){HQ='';if(pop)pop();hausDraw();haWatch()},hapick:hapick,hapcat:function(c){MC=c;pop()},mpicked:mpicked,subpick:subpick,ownadd:function(t){mpick('Wert für die Kachel',function(id){var m=CFG.tile[t].m;if(m.indexOf(id)<0)m.push(id)})},
  ownout:function(s){var a=s.split(':');CFG.tile[a[0]].m.splice(+a[1],1);changed()},ownname:function(t){kbOpen('Überschrift',CFG.tile[t].n,24,function(v){CFG.tile[t].n=v;changed()})},baradd:function(){mpick('Wert für die Leiste',function(id){if(CFG.bar.x.indexOf(id)<0)CFG.bar.x.push(id)})},barout:function(j){CFG.bar.x.splice(+j,1);changed()},bartap:function(id,at){var h=id.slice(0,2)==='x:'&&haT(id.slice(2));if(h&&haNum(h)===null)haone(h.k);else if(id==='pw')strom();else detail(id,at)},stepha:steps2});

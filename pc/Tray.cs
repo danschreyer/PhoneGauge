@@ -20,7 +20,9 @@ sealed class TrayContext : ApplicationContext
     readonly Toasts _toasts;
     readonly Home _home = new(Path.Combine(Program.DataDir, "homeassistant.json"));
     volatile LampForm? _lampForm;
-    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol", "ha", "hawatch", "hado", "pow", "powsrc"];
+    readonly Spotify _spot = new(Path.Combine(Program.DataDir, "spotify.json"));
+    volatile SpotForm? _spotForm;
+    static readonly HashSet<string> Slow = ["lyrics", "apps", "appicon", "cable", "sound", "sounds", "toasts", "toastclose", "lamps", "lampsoff", "lamp", "lampdim", "lampct", "lampcol", "ha", "hawatch", "hado", "pow", "powsrc", "spot", "spotgo", "spotvol"];
     readonly Phone _phone = new(Path.Combine(Program.InstallDir, "adb.exe"));
     readonly string _token = LoadToken(); readonly WakeRule _rule = new();
     volatile bool _asleep, _paused, _quit, _wantReport;
@@ -33,7 +35,8 @@ sealed class TrayContext : ApplicationContext
         _desk = new SoundDesk(_phoneMic);
         _live = new LiveSound((k, j) => _server.Reply(k, j));
         _home.Listening = () => _server.HasClient; _home.OnValues = j => _server.Reply('W', j);
-        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); Greet(); };
+        _spot.Listening = () => _server.HasClient; _spot.OnList = j => _server.Reply('Q', j); _spot.OnArt = _media.ArtFromAway;
+        _toasts = new Toasts((k, j) => _server.Reply(k, j)); _server.OnPhone = () => { _rule.Connected(); _server.Reply('Z', Config.Now.Hello()); _toasts.NewPhone(); _server.Reply('Q', _spot.Last); Greet(); };
         _pause.CheckedChanged += (_, _) => { _paused = _pause.Checked; if (_paused) ScreenOff(); else _rule.Fresh(); };
         _icon = new NotifyIcon { Icon = AppIcon.Create(), Text = T("PC-Anzeige"), ContextMenuStrip = new ContextMenuStrip(), Visible = true };
         Menu();
@@ -43,7 +46,7 @@ sealed class TrayContext : ApplicationContext
         _server.Start();
         _fps.Start(Path.Combine(Program.InstallDir, "PresentMon.exe"));
         new Thread(MeasureLoop) { IsBackground = true, Name = "werte" }.Start();
-        _ = UpdateLoop();
+        _ = UpdateLoop(); _ = Task.Run(_spot.Loop);
         new Thread(PhoneLoop) { IsBackground = true, Name = "handy" }.Start();
     }
 
@@ -58,6 +61,7 @@ sealed class TrayContext : ApplicationContext
         foreach (var (code, name) in Lang.All) langs.DropDownItems.Add(new ToolStripMenuItem(name, null, (_, _) => Speak(code)) { Checked = code == Code });
         items.AddRange([_status, new ToolStripSeparator(), new ToolStripMenuItem(T("Am Handy zeigen"), null, (_, _) => { _pause.Checked = false; _rule.Fresh(); }), _pause, mics, langs,
             new ToolStripMenuItem(T("Home Assistant verbinden …"), null, (_, _) => Lamps()),
+            new ToolStripMenuItem(T("Spotify anmelden …"), null, (_, _) => SpotLogin()),
             new ToolStripMenuItem(T("Einrichtung öffnen …"), null, (_, _) => Process.Start(Environment.ProcessPath!, "--setup")),
             new ToolStripSeparator(),
             new ToolStripMenuItem(T("Messwerte als Datei speichern"), null, (_, _) => _wantReport = true),
@@ -75,6 +79,13 @@ sealed class TrayContext : ApplicationContext
     }
 
     /// <summary>Das Fenster läuft in einem eigenen Faden, damit es nie auf die Anzeige wartet und umgekehrt.</summary>
+    void SpotLogin()
+    {
+        if (_spotForm is { IsDisposed: false, IsHandleCreated: true } open) { open.BeginInvoke(() => { open.WindowState = FormWindowState.Normal; open.Activate(); }); return; }
+        var t = new Thread(() => { using var f = new SpotForm(_spot); _spotForm = f; Application.Run(f); }) { IsBackground = true, Name = "spotify" };
+        t.SetApartmentState(ApartmentState.STA); t.Start();
+    }
+
     void Lamps()
     {
         if (_lampForm is { IsDisposed: false, IsHandleCreated: true } open) { open.BeginInvoke(() => { open.WindowState = FormWindowState.Normal; open.Activate(); }); return; }
@@ -123,7 +134,8 @@ sealed class TrayContext : ApplicationContext
         // Was ins Internet geht oder lange dauert, soll keine Lautstärke aufhalten.
         if (Slow.Contains(cmd.Split(' ')[0])) { try { await Task.Run(() => More(cmd)); } catch (Exception e) { Failed(cmd, e); } return; }
         await _one.WaitAsync();
-        try { if (!await Task.Run(() => Own(cmd)) && !await Task.Run(() => More(cmd))) await Task.Run(() => _media.Do(cmd)); }
+        try { if (!await Task.Run(() => Own(cmd)) && !await Task.Run(() => More(cmd)) && !await _spot.Key(cmd)) await Task.Run(() => _media.Do(cmd)); }
+        catch (Spotify.Sorry e) { Say(e.Message); }
         catch (Exception e) { Failed(cmd, e); }
         finally { _one.Release(); if (!cmd.StartsWith("viz", StringComparison.Ordinal)) { _media.Changed(); _tick.Set(); } }
     }
@@ -198,6 +210,8 @@ sealed class TrayContext : ApplicationContext
             case "updauto": Config.Now.upd = n; Config.Now.Save(); Up(_up with { auto = n }); if (n == 1) _ = LookForUpdate(false); return true;
             case "update": _ = Task.Run(GetUpdate); return true;
             case "lampsetup": Lamps(); Say(T("Am PC ist jetzt ein Fenster dafür offen.")); return true;
+            case "spotset": SpotLogin(); Say(T("Am PC ist jetzt ein Fenster dafür offen.")); return true;
+            case "spot" or "spotgo" or "spotvol": if (await _spot.Do(c) is { } where) Say(where); return true;
             case "lamps": _server.Reply('K', JsonSerializer.Serialize(await _home.List())); return true;
             case "lamp" or "lampdim" or "lampct" or "lampcol" or "lampsoff": if (await _home.Do(c) is { } dark) Say(dark); return true;
             case "ha": _server.Reply('E', JsonSerializer.Serialize(await _home.Everything())); return true;
@@ -317,7 +331,8 @@ sealed class TrayContext : ApplicationContext
                     if (now >= nextDisks) { disks = s.ReadDisks(); nextDisks = now + 30_000; try { bat = Battery.Read(); } catch (Exception e) { if (e.Message != lastBat) Log.Write("Akkus: " + e.Message); lastBat = e.Message; } }
                     var (vol, mute, mix) = Cost.Of("Lautstärken", () => _media.ReadSound(_live.Open)); var mic = Cost.Of("Mikrofone", _media.ReadMics);
                     var media = Cost.Of("Musik", () => _media.Read().WaitAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult());
-                    _lastMedia = media;
+                    // Spielt Spotify auf einem anderen Gerät, zählt, was dort läuft.
+                    if (_spot.Away is { } there) media = there; _media.Elsewhere = _spot.Away != null; _lastMedia = media;
                     var t = DateTime.Now;
                     var (hz, shown) = Cost.Of("Bilder", () => (FpsMeter.MonitorHz(), _fps.ReadShown()));
                     string json = new Snapshot(t.ToString("HH:mm"), Lang.Date(t), now / 1000, hz, shown, fps, cpu, gpu, ram, fans, disks, top, topm, vol, mute, mic, mix, media, Version, extra).Json();

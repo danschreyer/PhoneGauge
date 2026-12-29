@@ -2,7 +2,9 @@
 /* ========== Trinkerinnerung: ein Glas Wasser über den ganzen Bildschirm ========== */
 var WS=null,WLINE=[['Durst?','Ein kaltes Glas Wasser wäre jetzt genau richtig.'],['Trinkpause','Eiskalt, mit Zitrone. Hol dir eins.'],['Zeit für Wasser','Dein Kopf arbeitet besser, wenn du trinkst.'],['Na, trocken?','Steh kurz auf und hol dir ein Glas.']];
 function water(){if(full==='ring'||full==='water')return;closepop();var q=WLINE[rnd(WLINE.length)],n=drinks();
- showFull('water','<canvas id="wc"></canvas><div id="wt"><div class="wh">'+q[0]+'</div><div class="wl">'+q[1]+'</div><div class="wn">'+(n?'Heute schon '+n+(n===1?' Glas':' Gläser'):'Heute noch kein Glas')+'</div><div class="bt"><div data-tap="wdrunk">Getrunken</div><div data-tap="wlater">Später</div></div></div>','water');waterRun()}
+ showFull('water','<canvas id="wc"></canvas><div id="wt"><div class="wh">'+q[0]+'</div><div class="wl">'+q[1]+'</div><div class="wn">'+(n?'Heute schon '+n+(n===1?' Glas':' Gläser'):'Heute noch kein Glas')+'</div><div class="bt"><div data-tap="wdrunk">Getrunken</div><div data-tap="wlater">Später</div></div></div>','water');waterRun();
+ // Rührt niemand das Handy an, geht das Glas von selbst wieder weg.
+ var id=WS;setTimeout(function(){if(WS===id&&!id.done)waterOff()},90000)}
 function part(w,h,f){var c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
 function waterRun(){var c=$('wc'),x=c.getContext('2d'),W=c.width=960,H=c.height=Math.round(960*window.innerHeight/window.innerWidth),id={},T0w=Date.now(),old=0,lvl=0,out=0,i,snd=0;WS=id;id.drink=function(){out=Date.now()};
  // Das Glas: oben breiter als unten.
@@ -44,8 +46,9 @@ function waterRun(){var c=$('wc'),x=c.getContext('2d'),W=c.width=960,H=c.height=
   x.fillStyle='rgba(215,244,255,.9)';fly=fly.filter(function(f){f[3]+=620*dt;f[0]+=f[2]*dt;f[1]+=f[3]*dt;if(f[1]>H)return false;x.beginPath();x.arc(f[0],f[1],f[4],0,7);x.fill();return true});
   x.fillStyle='rgba(26,132,190,.6)';x.beginPath();wave(t,fy+4,10,.013,-1.4);x.fill();x.fillStyle='rgba(12,92,150,.72)';x.beginPath();wave(t,fy+30,8,.017,1.8);x.fill()}
  draw()}
-function waterOff(){if(full==='water')hideFull()}
+function waterOff(){if(full==='water'){if(CFG.drink.every)drinkAt=Math.max(drinkAt,Date.now());hideFull()}}
 function wdrunk(){if(!WS||WS.done)return;WS.done=1;WS.drink();buzz();var n=drinks()+1;CFG.drink.n=n;CFG.drink.day=today();drinkAt=Date.now();save();
  $('wt').innerHTML='<div class="wh">Prost!</div><div class="wl">'+(n===1?'Das erste Glas heute.':'Glas Nummer '+n+' heute.')+'</div>';setTimeout(waterOff,3400);if(last&&page===7&&!sheet)extraDraw(last)}
-function wlater(){drinkAt=Date.now()-Math.max(0,CFG.drink.every-15)*60000;waterOff()}
+// „Später“ hält sich an den eingestellten Abstand, außer man wählt dafür einen eigenen.
+function wlater(){var l=CFG.drink.later,e=CFG.drink.every;waterOff();drinkAt=Date.now()-(l&&e?(e-l)*60000:0)}
 under(DO,{wdrunk:wdrunk,wlater:wlater,wshow:water});

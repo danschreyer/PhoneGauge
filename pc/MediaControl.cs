@@ -26,7 +26,7 @@ sealed class MediaControl
 
     async Task WatchVideos()
     {
-        if (!_pause || _mgr == null) return;
+        if (!_pause || _mgr == null || Elsewhere) return;
         static bool On(GlobalSystemMediaTransportControlsSession s) => s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
         var all = _mgr.GetSessions(); var music = all.FirstOrDefault(IsSpotify);
         if (music == null) return;
@@ -49,7 +49,7 @@ sealed class MediaControl
             var p = await s.TryGetMediaPropertiesAsync();
             if (string.IsNullOrEmpty(p?.Title)) { SetArt("", ""); return null; }
             string key = p.Title + "\n" + p.Artist + "\n" + p.AlbumTitle;
-            if (key != _artKey || Art == "" && p.Thumbnail != null) SetArt(key, p.Thumbnail == null ? "" : await Thumb(p.Thumbnail));
+            if (!Elsewhere && (key != _artKey || Art == "" && p.Thumbnail != null)) SetArt(key, p.Thumbnail == null ? "" : await Thumb(p.Thumbnail));
             var info = s.GetPlaybackInfo(); var at = Position(s);
             return new Media(p.Title, p.Artist ?? "", info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                 p.AlbumTitle ?? "", at?.pos, at?.dur, at != null && info.Controls.IsPlaybackPositionEnabled);
@@ -63,7 +63,11 @@ sealed class MediaControl
         }
     }
 
-    void SetArt(string key, string art) { _artKey = key; if (art != Art) { Art = art; ArtVersion++; } }
+    /// <summary>Spotify spielt auf einem anderen Gerät. Dann kommen Lied und Bild von dort.</summary>
+    public volatile bool Elsewhere;
+    public void ArtFromAway(string key, string art) { Elsewhere = true; Put("away " + key, art); }
+    void SetArt(string key, string art) { if (!Elsewhere) Put(key, art); }
+    void Put(string key, string art) { _artKey = key; if (art != Art) { Art = art; ArtVersion++; } }
 
     static async Task<string> Thumb(Windows.Storage.Streams.IRandomAccessStreamReference r)
     {

@@ -125,7 +125,7 @@ static void DiaryTest() {
   await Task.Delay(200); Ok(!srv.HasClient, "Trennung erkannt");
   var snap = new Snapshot("18:25", "Sa, 26. Dez.", 5, 144, new Shown(3, [1]), f, new Cpu("C", 1, null, null, null, [1, 2]), null, null, [], [], [], [], null, false, true, new Mix(200, [new AppVol("12AB34CD", "Discord", 150, false, true, 200)]), new Media("Ä\u2028'\"</script>", "", true), "2.0").Json();
   Ok(!snap.Contains('\u2028') && !snap.Contains('\'') && JsonDocument.Parse(snap).RootElement.GetProperty("cpu").GetProperty("cores").GetArrayLength() == 2, "JSON sicher"); File.WriteAllText("/tmp/snap.json", snap);
-  DiaryTest(); KeyTest(); await LyricsTest(); await LampTest(); await HausTest();
+  DiaryTest(); KeyTest(); await LyricsTest(); await LampTest(); await HausTest(); await SpotTest.Run((c, n) => Ok(c, n));
   Console.WriteLine(bad == 0 ? "ALLES OK" : bad + " Fehler"); return bad; } }
 static class AppInfo { public static string KeyOf(string s) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(s.ToLowerInvariant())))[..8]; }
 static class Log { public static void Write(string s) => Console.WriteLine("log: " + s); }

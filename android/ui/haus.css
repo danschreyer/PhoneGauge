@@ -21,3 +21,7 @@
 .row[data-tap].pfeil .v:after{content:"";display:inline-block;width:.9rem;height:.9rem;border:solid var(--ink3);border-width:.22rem .22rem 0 0;transform:rotate(45deg);margin:0 .4rem .1rem .8rem}
 .lring{display:flex;align-items:center}.lring canvas{width:27rem;height:27rem;flex:none;touch-action:none;margin:0 2.4rem 0 0}.lring>div{flex:1;min-width:0}.lring .set .l{width:12.5rem}
 #p7 .btn{flex-basis:calc(20% - 1rem);font-size:2rem}
+.opt.pen svg{display:inline-block;width:2rem;height:2rem;fill:#a9a9ae;vertical-align:-.3rem;margin-right:.8rem}.row.pk .v svg{width:2.2rem;height:2.2rem;fill:#8f8f96}.row.pk .v small{color:#a9a9ae;font-size:1.7rem}.sp .row.on .n{color:#34c759;font-weight:500}.sp .row.nix{opacity:.5}
+.ort{display:flex;align-items:center;justify-content:center;max-width:100%;margin:.7rem auto 0;padding:.5rem 1.4rem;border-radius:2rem;background:var(--up);font-size:1.7rem;color:#c9c9ce;white-space:nowrap;overflow:hidden}.ort svg{width:2rem;height:2rem;fill:#c9c9ce;flex:none;margin-right:.8rem}.ort b{font-weight:500;color:#f1f1f2}.ort span{overflow:hidden;text-overflow:ellipsis}
+.sp .row{min-height:4.6rem;font-size:2.1rem}
+.lring{align-items:flex-start}.lring canvas{position:-webkit-sticky;position:sticky;top:0}

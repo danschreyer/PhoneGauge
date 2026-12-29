@@ -12,6 +12,7 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 
 - Live FPS, load, temperatures, fans and power draw, with history
 - Control music, follow lyrics and set the volume of each program, up to 200 %
+- Move Spotify to another device from the phone, for example to a speaker
 - Your own keys for programs, shortcuts and screenshots
 - Soundboard and voice changer, also for Discord
 - A report after every game, play time and records
@@ -19,6 +20,7 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 - Control Home Assistant: lamps with a color ring, heating, blinds, switches, scenes and media
 - Power usage with history and cost, estimated for the PC or from a meter in Home Assistant
 - A home page where you decide what each tile shows
+- Your own names for tiles, buttons, programs, sound devices, lamps and almost everything else
 - Alarm, timer and a reminder to drink
 - Pixel, a small pet that lives in the top bar
 
@@ -28,11 +30,24 @@ PhoneGauge turns an old Android phone into a display for your Windows PC. The ph
 
 ## Home Assistant and power
 
-If you have [Home Assistant](https://www.home-assistant.io), you can bring your devices to the phone. Tap a device to switch it, hold it to see everything it can do. For power, you pick the source and then see when how much was used and what it cost, from the last six hours to all time. You can also put any value from Home Assistant on the home page.
+If you have [Home Assistant](https://www.home-assistant.io), you can bring your devices to the phone. Tap a device to switch it, hold it to see everything it can do. Holding a colored lamp opens the color ring right away, also on the home page and on your own buttons. For power, you pick the source and then see when how much was used and what it cost, from the last six hours to all time. You can also put any value from Home Assistant on the home page.
 
 You connect it on the PC with the address of your Home Assistant and an access token. Everything else works without Home Assistant, and the power draw of the PC is estimated.
 
 ![Home page with your own values, devices, color ring and power history](bilder/zuhause-en.png)
+
+## Spotify and your own names
+
+“Music and sound” shows where Spotify is playing. Tap it to see your devices, send the music there and change the volume. You need Spotify Premium and your own free Client ID from Spotify. A window on the PC guides you through signing in once. So far this has only been tested with a simulated Spotify.
+
+You can rename things on the phone behind the gear icon, under “Names”. For many things it is enough to hold them. You can always go back to the original name.
+
+<table>
+<tr>
+<td width="50%"><img src="bilder/en/spotify-alexa.jpg" alt="Spotify plays on another device"><br>Spotify plays on another device</td>
+<td width="50%"><img src="bilder/en/namen.jpg" alt="All names in one place"><br>All names in one place</td>
+</tr>
+</table>
 
 ## Looks
 
@@ -62,7 +77,7 @@ From version 3.3 on, the program checks for new versions itself. When there is o
 
 ## Data
 
-Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. Shortly after it starts and then every twelve hours, the program asks api.github.com whether there is a new version. It sends only the name “PhoneGauge”, and GitHub sees the IP address, as with any request. A new version is downloaded only when you tap it on the phone. You can turn the check off on the phone behind the gear icon, under “New version”, “Check automatically”. If you connect Home Assistant, the PC talks directly to the address you enter. It fetches the list of devices, the energy dashboard, the history of the chosen power source and the values currently shown on the phone, and it sends what you switch. The access token is stored encrypted on the PC and never reaches the phone.
+Everything stays on the PC (`%LOCALAPPDATA%\A5Monitor`) and the phone. Only lyrics searches at lrclib.net (title, artist, album, length), a ping measurement and the driver downloads use the internet. Shortly after it starts and then every twelve hours, the program asks api.github.com whether there is a new version. It sends only the name “PhoneGauge”, and GitHub sees the IP address, as with any request. A new version is downloaded only when you tap it on the phone. You can turn the check off on the phone behind the gear icon, under “New version”, “Check automatically”. If you connect Home Assistant, the PC talks directly to the address you enter. It fetches the list of devices, the energy dashboard, the history of the chosen power source and the values currently shown on the phone, and it sends what you switch. The access token is stored encrypted on the PC and never reaches the phone. If you sign in to Spotify, the PC asks accounts.spotify.com and api.spotify.com for your devices and what is playing there, and it sends what you control. Album covers come from scdn.co. This key also stays encrypted on the PC.
 
 ## Made with AI
 

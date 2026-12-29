@@ -2,7 +2,7 @@
 
 [Deutsch](GALERIE.md) · **English** · [Back to the start page](README.en.md)
 
-This is PhoneGauge in version 3.4. All names and values in the pictures are made up.
+This is PhoneGauge in version 3.5. All names and values in the pictures are made up.
 
 ## Home page
 
@@ -19,6 +19,9 @@ This is PhoneGauge in version 3.4. All names and values in the pictures are made
 <td width="50%"><img src="bilder/en/kachel-einstellen.jpg" alt="Every tile can be customized"><br>Every tile can be customized</td>
 <td width="50%"><img src="bilder/en/wert-aussuchen.jpg" alt="Values for the extra field"><br>Values for the extra field</td>
 </tr>
+<tr>
+<td width="50%"><img src="bilder/en/namen.jpg" alt="Almost everything can be renamed"><br>Almost everything can be renamed</td>
+</tr>
 </table>
 
 ## Home Assistant
@@ -33,15 +36,18 @@ This is PhoneGauge in version 3.4. All names and values in the pictures are made
 <td width="50%"><img src="bilder/en/farbring.jpg" alt="Color ring for colored lamps"><br>Color ring for colored lamps</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/en/lampe-halten.jpg" alt="Hold a lamp to open the color ring"><br>Hold a lamp to open the color ring</td>
 <td width="50%"><img src="bilder/en/weissring.jpg" alt="Warm to cold white"><br>Warm to cold white</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/en/heizung.jpg" alt="Heating"><br>Heating</td>
-</tr>
-<tr>
 <td width="50%"><img src="bilder/en/geraet-rollo.jpg" alt="Blinds"><br>Blinds</td>
-<td width="50%"><img src="bilder/en/geraet-tv.jpg" alt="TV and music"><br>TV and music</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/en/geraet-tv.jpg" alt="TV and music"><br>TV and music</td>
 <td width="50%"><img src="bilder/en/zuhause-szenen.jpg" alt="Scenes"><br>Scenes</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/en/wert-aus-home-assistant.jpg" alt="Put any value on the home page"><br>Put any value on the home page</td>
 </tr>
 </table>
@@ -102,14 +108,21 @@ This is PhoneGauge in version 3.4. All names and values in the pictures are made
 <table>
 <tr>
 <td width="50%"><img src="bilder/en/tonzentrale.jpg" alt="Volume for every program"><br>Volume for every program</td>
+<td width="50%"><img src="bilder/en/spotify.jpg" alt="Choose where Spotify plays"><br>Choose where Spotify plays</td>
+</tr>
+<tr>
+<td width="50%"><img src="bilder/en/spotify-alexa.jpg" alt="Volume on the other device"><br>Volume on the other device</td>
+<td width="50%"><img src="bilder/en/spotify-anmelden.jpg" alt="You sign in on the PC"><br>You sign in on the PC</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/en/songtext.jpg" alt="Lyrics to follow"><br>Lyrics to follow</td>
-</tr>
-<tr>
 <td width="50%"><img src="bilder/en/board.jpg" alt="Soundboard"><br>Soundboard</td>
-<td width="50%"><img src="bilder/en/stimme.jpg" alt="Voice changer"><br>Voice changer</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/en/stimme.jpg" alt="Voice changer"><br>Voice changer</td>
 <td width="50%"><img src="bilder/en/tasten.jpg" alt="Your own keys"><br>Your own keys</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/en/taste.jpg" alt="Setting up a key"><br>Setting up a key</td>
 </tr>
 </table>
@@ -127,6 +140,9 @@ This is PhoneGauge in version 3.4. All names and values in the pictures are made
 </tr>
 <tr>
 <td width="50%"><img src="bilder/en/trinken.jpg" alt="Reminder to drink"><br>Reminder to drink</td>
+<td width="50%"><img src="bilder/en/erinnerung.jpg" alt="Set how often it reminds you"><br>Set how often it reminds you</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/en/tippen.jpg" alt="Its own keyboard"><br>Its own keyboard</td>
 </tr>
 </table>

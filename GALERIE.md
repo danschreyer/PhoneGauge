@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](GALLERY.md) · [Zurück zur Startseite](README.md)
 
-So sieht PhoneGauge in Version 3.4 aus. Alle Namen und Werte auf den Bildern sind erfunden.
+So sieht PhoneGauge in Version 3.5 aus. Alle Namen und Werte auf den Bildern sind erfunden.
 
 ## Startseite
 
@@ -19,6 +19,9 @@ So sieht PhoneGauge in Version 3.4 aus. Alle Namen und Werte auf den Bildern sin
 <td width="50%"><img src="bilder/de/kachel-einstellen.jpg" alt="Jede Kachel lässt sich anpassen"><br>Jede Kachel lässt sich anpassen</td>
 <td width="50%"><img src="bilder/de/wert-aussuchen.jpg" alt="Werte für das Zusatzfeld"><br>Werte für das Zusatzfeld</td>
 </tr>
+<tr>
+<td width="50%"><img src="bilder/de/namen.jpg" alt="Fast alles lässt sich umbenennen"><br>Fast alles lässt sich umbenennen</td>
+</tr>
 </table>
 
 ## Home Assistant
@@ -33,15 +36,18 @@ So sieht PhoneGauge in Version 3.4 aus. Alle Namen und Werte auf den Bildern sin
 <td width="50%"><img src="bilder/de/farbring.jpg" alt="Farbring für bunte Lampen"><br>Farbring für bunte Lampen</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/de/lampe-halten.jpg" alt="Halten auf eine Lampe öffnet den Farbring"><br>Halten auf eine Lampe öffnet den Farbring</td>
 <td width="50%"><img src="bilder/de/weissring.jpg" alt="Warmes bis kaltes Weiß"><br>Warmes bis kaltes Weiß</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/de/heizung.jpg" alt="Heizung"><br>Heizung</td>
-</tr>
-<tr>
 <td width="50%"><img src="bilder/de/geraet-rollo.jpg" alt="Rollos"><br>Rollos</td>
-<td width="50%"><img src="bilder/de/geraet-tv.jpg" alt="Fernseher und Musik"><br>Fernseher und Musik</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/de/geraet-tv.jpg" alt="Fernseher und Musik"><br>Fernseher und Musik</td>
 <td width="50%"><img src="bilder/de/zuhause-szenen.jpg" alt="Szenen"><br>Szenen</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/de/wert-aus-home-assistant.jpg" alt="Jeden Wert auf die Startseite holen"><br>Jeden Wert auf die Startseite holen</td>
 </tr>
 </table>
@@ -102,14 +108,21 @@ So sieht PhoneGauge in Version 3.4 aus. Alle Namen und Werte auf den Bildern sin
 <table>
 <tr>
 <td width="50%"><img src="bilder/de/tonzentrale.jpg" alt="Lautstärke für jedes Programm"><br>Lautstärke für jedes Programm</td>
+<td width="50%"><img src="bilder/de/spotify.jpg" alt="Aussuchen, wo Spotify spielt"><br>Aussuchen, wo Spotify spielt</td>
+</tr>
+<tr>
+<td width="50%"><img src="bilder/de/spotify-alexa.jpg" alt="Lautstärke auf dem anderen Gerät"><br>Lautstärke auf dem anderen Gerät</td>
+<td width="50%"><img src="bilder/de/spotify-anmelden.jpg" alt="Anmelden geht am PC"><br>Anmelden geht am PC</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/de/songtext.jpg" alt="Songtext zum Mitlesen"><br>Songtext zum Mitlesen</td>
-</tr>
-<tr>
 <td width="50%"><img src="bilder/de/board.jpg" alt="Soundboard"><br>Soundboard</td>
-<td width="50%"><img src="bilder/de/stimme.jpg" alt="Stimmverzerrer"><br>Stimmverzerrer</td>
 </tr>
 <tr>
+<td width="50%"><img src="bilder/de/stimme.jpg" alt="Stimmverzerrer"><br>Stimmverzerrer</td>
 <td width="50%"><img src="bilder/de/tasten.jpg" alt="Eigene Tasten"><br>Eigene Tasten</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/de/taste.jpg" alt="Eine Taste belegen"><br>Eine Taste belegen</td>
 </tr>
 </table>
@@ -127,6 +140,9 @@ So sieht PhoneGauge in Version 3.4 aus. Alle Namen und Werte auf den Bildern sin
 </tr>
 <tr>
 <td width="50%"><img src="bilder/de/trinken.jpg" alt="Erinnerung ans Trinken"><br>Erinnerung ans Trinken</td>
+<td width="50%"><img src="bilder/de/erinnerung.jpg" alt="Abstand der Erinnerung einstellen"><br>Abstand der Erinnerung einstellen</td>
+</tr>
+<tr>
 <td width="50%"><img src="bilder/de/tippen.jpg" alt="Eigene Tastatur"><br>Eigene Tastatur</td>
 </tr>
 </table>
