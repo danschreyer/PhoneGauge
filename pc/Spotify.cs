@@ -50,44 +50,74 @@ sealed class Spotify(string file, HttpMessageHandler? handler = null)
     static string Url64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     public static bool GoodId(string id) => id.Length == 32 && id.All(char.IsAsciiHexDigit);
 
+    /// <summary>Der Browser öffnet nur diese kurze Adresse und wird von hier zu Spotify geschickt. So kann unterwegs nichts an der langen Adresse kaputtgehen.</summary>
+    public static readonly string Begin = $"http://127.0.0.1:{Port}/anmelden";
+    /// <summary>Angefangene Anmeldungen. Wer noch einen alten Tab offen hat und dort zustimmt, kommt damit auch hinein.</summary>
+    readonly Dictionary<string, (string id, string proof)> _tries = [];
+
     /// <summary>Öffnet die Anmeldung im Browser und wartet, bis sie zurückkommt.</summary>
     /// <returns>null, wenn alles passt, sonst ein Satz zum Anzeigen.</returns>
     public async Task<string?> Login(string id, Action<string> open, CancellationToken stop)
     {
         id = id.Trim(); if (!GoodId(id)) return T("Die Client ID hat 32 Zeichen, nur Ziffern und a bis f.");
         string proof = Url64(RandomNumberGenerator.GetBytes(48)), state = Url64(RandomNumberGenerator.GetBytes(16));
-        var l = new TcpListener(IPAddress.Loopback, Port);
+        string start = $"{Accounts}/authorize?client_id={id}&response_type=code&redirect_uri={Uri.EscapeDataString(Back)}&code_challenge_method=S256&code_challenge={Url64(SHA256.HashData(Encoding.ASCII.GetBytes(proof)))}&state={state}&scope={Uri.EscapeDataString(Scope)}";
+        var l = new TcpListener(IPAddress.Loopback, Port); bool again = false;
         try { l.Start(); } catch (SocketException) { return T("Der Anschluss {0} am PC ist gerade belegt. Versuch es gleich noch einmal.", Port); }
         try
         {
-            open($"{Accounts}/authorize?client_id={id}&response_type=code&redirect_uri={Uri.EscapeDataString(Back)}&code_challenge_method=S256&code_challenge={Url64(SHA256.HashData(Encoding.ASCII.GetBytes(proof)))}&state={state}&scope={Uri.EscapeDataString(Scope)}");
-            using var t = CancellationTokenSource.CreateLinkedTokenSource(stop); t.CancelAfter(TimeSpan.FromMinutes(5));
+            if (_tries.Count > 20) _tries.Clear(); _tries[state] = (id, proof);
+            Log.Write("Spotify: Anmeldung geöffnet"); open(Begin);
+            using var t = CancellationTokenSource.CreateLinkedTokenSource(stop); t.CancelAfter(TimeSpan.FromMinutes(15));
             while (true)
             {
-                using var c = await l.AcceptTcpClientAsync(t.Token); string? code = null, bad = null; bool mine = false;
+                using var c = await l.AcceptTcpClientAsync(t.Token); string? bad = null; bool done = false;
                 try
                 {
-                    var s = c.GetStream(); using var r = new StreamReader(s, Encoding.ASCII, false, 1024, true); using var quick = CancellationTokenSource.CreateLinkedTokenSource(t.Token); quick.CancelAfter(5000);
+                    var s = c.GetStream(); using var r = new StreamReader(s, Encoding.ASCII, false, 1024, true); using var quick = CancellationTokenSource.CreateLinkedTokenSource(t.Token); quick.CancelAfter(3000);
                     string[] first = (await r.ReadLineAsync(quick.Token) ?? "").Split(' ');
-                    if (first is ["GET", var path, ..] && path.StartsWith("/callback?", StringComparison.Ordinal))
+                    // Alles auslesen, sonst bricht Windows die Verbindung ab, bevor der Browser die Antwort hat.
+                    for (int i = 0; i < 100 && await r.ReadLineAsync(quick.Token) is { Length: > 0 }; i++) { }
+                    string text = T("Hier gibt es nichts zu sehen."), go = "";
+                    // Manche Schutzprogramme schreiben die ganze Adresse in die Anfrage, darum über Uri.
+                    if (first is ["GET", var path, ..] && Uri.TryCreate(new Uri(Back), path, out var u))
                     {
-                        var q = path[10..].Split('&').Select(x => x.Split('=', 2)).Where(x => x.Length == 2).GroupBy(x => x[0]).ToDictionary(x => x.Key, x => Uri.UnescapeDataString(x.First()[1]));
-                        // Nur die Antwort auf genau diese Anmeldung zählt.
-                        mine = q.GetValueOrDefault("state") == state; if (mine) { code = q.GetValueOrDefault("code"); if (code == null) bad = T("Du hast bei Spotify nicht zugestimmt."); }
+                        var q = u.Query.TrimStart('?').Split('&').Select(x => x.Split('=', 2)).Where(x => x.Length == 2).GroupBy(x => x[0]).ToDictionary(x => x.Key, x => Uri.UnescapeDataString(x.First()[1]));
+                        string code = q.GetValueOrDefault("code") ?? "", error = q.GetValueOrDefault("error") ?? "", from = q.GetValueOrDefault("state") ?? ""; bool known = _tries.TryGetValue(from, out var mine);
+                        bool back = u.AbsolutePath.TrimEnd('/') == "/callback";
+                        if (u.AbsolutePath == "/anmelden") { go = start; text = T("Einen Moment, es geht weiter zu Spotify …"); }
+                        // Zählt auch, wenn der Weg anders aussieht als erwartet. Hauptsache, die Antwort ist da.
+                        else if (back || code != "" || error != "")
+                        {
+                        Log.Write($"Spotify: Antwort vom Browser{(back ? "" : ", anderer Weg /" + Word(u.AbsolutePath))}, Code {(code != "" ? "da" : "fehlt")}, Kennung {(from == state ? "passt" : known ? "von einem früheren Versuch" : from == "" ? "fehlt" : "unbekannt")}{(error != "" ? ", Fehler " + Word(error) : "")}");
+                        if (error != "") bad = error == "access_denied" ? T("Du hast bei Spotify nicht zugestimmt.") : T("Spotify meldet einen Fehler ({0}).", Word(error));
+                        // Fremde Antwort: einmal frisch zu Spotify schicken. Wer schon zugestimmt hat, kommt von dort gleich mit der richtigen Kennung zurück.
+                        else if (code != "" && !known && !again) { again = true; go = start; text = T("Einen Moment, die Anmeldung läuft noch einmal …"); }
+                        else if (code != "")
+                        {
+                            // Auch ohne passende Kennung ist das sicher: Spotify nimmt den Code nur mit dem Beweis an, den nur dieses Programm hat.
+                            if (!known) mine = (id, proof);
+                            var (ok, err) = await Token(mine.id, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Back, ["client_id"] = mine.id, ["code_verifier"] = mine.proof });
+                            if (ok) done = true; else bad = err != "" ? err : T("Spotify hat die Anmeldung nicht angenommen. Drück noch einmal auf „Anmelden“.");
+                        }
+                        else text = T("Diese Seite gehört zu einem früheren Versuch. Schließ sie und drück am PC noch einmal auf „Anmelden“.");
+                        }
+                        if (done) text = T("Fertig. Du kannst dieses Fenster schließen."); else if (bad != null) text = bad;
                     }
-                    string text = mine ? T("Fertig. Du kannst dieses Fenster schließen.") : T("Hier gibt es nichts zu sehen."), body = $"<!DOCTYPE html><meta charset=utf-8><body style=\"font:22px sans-serif;background:#111;color:#eee;text-align:center;padding-top:20vh\">{WebUtility.HtmlEncode(bad ?? text)}";
-                    await s.WriteAsync(Encoding.UTF8.GetBytes($"HTTP/1.1 {(mine ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}"), quick.Token);
+                    string body = $"<!DOCTYPE html><meta charset=utf-8><body style=\"font:22px sans-serif;background:#111;color:#eee;text-align:center;padding-top:20vh\">{WebUtility.HtmlEncode(text)}";
+                    using var send = new CancellationTokenSource(3000);
+                    await s.WriteAsync(Encoding.UTF8.GetBytes($"HTTP/1.1 {(go != "" ? "302 Found\r\nLocation: " + go : done || bad != null ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}"), send.Token);
                 }
                 catch (Exception e) when (e is IOException or UriFormatException || e is OperationCanceledException && !t.IsCancellationRequested) { }
-                if (bad != null) return bad; if (code == null) continue;
-                var (ok, err) = await Token(id, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Back, ["client_id"] = id, ["code_verifier"] = proof });
-                if (!ok) return err == "" ? T("Spotify hat die Anmeldung nicht angenommen.") : err;
-                Log.Write("Spotify: angemeldet"); _wake.Release(); return null;
+                if (done) { _tries.Clear(); Log.Write("Spotify: angemeldet"); _wake.Release(); return null; }
+                if (bad != null) return bad;
             }
         }
         catch (OperationCanceledException) { return T("Die Anmeldung hat zu lange gedauert. Versuch es noch einmal."); }
         finally { l.Stop(); }
     }
+    /// <summary>Kurzer Fehlername von Spotify, ohne alles, was dort nicht hingehört.</summary>
+    static string Word(string s) => new([.. s.Where(x => char.IsAsciiLetter(x) || x == '_').Take(40)]);
 
     async Task<(bool ok, string err)> Token(string id, Dictionary<string, string> form)
     {
@@ -96,7 +126,8 @@ sealed class Spotify(string file, HttpMessageHandler? handler = null)
             using var a = await _http.PostAsync(Accounts + "/api/token", new FormUrlEncodedContent(form)); string text = await a.Content.ReadAsStringAsync();
             if (!a.IsSuccessStatusCode)
             {
-                Log.Write("Spotify: Anmeldung " + (int)a.StatusCode);
+                string why = ""; try { using var d = JsonDocument.Parse(text); why = Word(Str(d.RootElement, "error") ?? ""); } catch (JsonException) { }
+                Log.Write($"Spotify: Schlüssel nicht bekommen, {(int)a.StatusCode} {why}");
                 // Nur wenn Spotify den Schlüssel wirklich ablehnt, muss man sich neu anmelden.
                 if ((int)a.StatusCode is 400 or 401 && form["grant_type"] == "refresh_token") { Keep(id, ""); _access = ""; _away = null; }
                 return (false, (int)a.StatusCode is 400 or 401 ? "" : T("Spotify ist gerade nicht erreichbar."));

@@ -272,7 +272,6 @@
 "Du hast bei Spotify nicht zugestimmt.": "You did not agree on the Spotify page.",
 "Fertig. Du kannst dieses Fenster schließen.": "Done. You can close this window.",
 "Hier gibt es nichts zu sehen.": "There is nothing to see here.",
-"Spotify hat die Anmeldung nicht angenommen.": "Spotify did not accept the sign-in.",
 "Die Anmeldung hat zu lange gedauert. Versuch es noch einmal.": "Signing in took too long. Try again.",
 "Spotify ist gerade nicht erreichbar.": "Spotify cannot be reached right now.",
 "Spotify braucht eine kurze Pause. Versuch es gleich noch einmal.": "Spotify needs a short break. Try again in a moment.",
@@ -281,5 +280,9 @@
 "Spotify meldet einen Fehler ({0}).": "Spotify reports an error ({0}).",
 "Ohne Namen": "No name",
 "Spotify ist am PC noch nicht angemeldet.": "Spotify is not signed in on the PC yet.",
-"Spotify anmelden …": "Sign in to Spotify …"
+"Spotify anmelden …": "Sign in to Spotify …",
+"Spotify hat die Anmeldung nicht angenommen. Drück noch einmal auf „Anmelden“.": "Spotify did not accept the sign-in. Press “Sign in” once more.",
+"Einen Moment, es geht weiter zu Spotify …": "One moment, taking you to Spotify …",
+"Einen Moment, die Anmeldung läuft noch einmal …": "One moment, signing in again …",
+"Diese Seite gehört zu einem früheren Versuch. Schließ sie und drück am PC noch einmal auf „Anmelden“.": "This page belongs to an earlier try. Close it and press “Sign in” on the PC again."
 }
